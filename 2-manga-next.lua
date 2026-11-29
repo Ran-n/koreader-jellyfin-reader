@@ -183,11 +183,18 @@ for _, class in ipairs({ ReaderStatus, FileManager }) do
     addHandler(class, "onNetworkConnected", scheduleCheck)
 end
 
--- Chapters downloaded by hand from the catalogue get the chapter file name (and series folder, if on).
+-- Jellyfin feeds readable by KOReader's catalogue (strip the byte order mark), and chapters
+-- downloaded by hand from the catalogue get the chapter file name (and series folder, if on).
 userpatch.registerPatchPluginFunc("opds", function()
     local OPDSBrowser = require("opdsbrowser")
     if OPDSBrowser.manga_next_patched then return end
     OPDSBrowser.manga_next_patched = true
+    local original_fetch = OPDSBrowser.fetchFeed
+    OPDSBrowser.fetchFeed = function(self, item_url, headers_only)
+        local result = original_fetch(self, item_url, headers_only)
+        if headers_only then return result end
+        return M.stripBom(result)
+    end
     local original_path = OPDSBrowser.getLocalDownloadPath
     OPDSBrowser.getLocalDownloadPath = function(self, filename, filetype, remote_url)
         local path = original_path(self, filename, filetype, remote_url)

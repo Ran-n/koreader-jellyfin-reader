@@ -60,6 +60,13 @@ function M.opdsRoot(catalog_url)
     return catalog_url:match("^(.-/opds)/") or catalog_url:match("^(.-/opds)$")
 end
 
+-- Jellyfin's OPDS plugin starts every feed with a UTF-8 byte order mark; KOReader only reads a
+-- feed whose first character is "<", so without this it shows nothing.
+function M.stripBom(text)
+    if type(text) ~= "string" then return text end
+    return (text:gsub("^\239\187\191", ""))
+end
+
 -- Titles of the catalogues in servers (opds.lua "servers") that Jellyfin's OPDS plugin serves.
 function M.catalogTitles(servers)
     local titles = {}

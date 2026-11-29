@@ -2,7 +2,7 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/29 21:30:20.070332
-Revised: 2026/11/29 21:43:16.744068
+Revised: 2026/11/29 22:27:37.590359
 """
 
 """Tests for the catalogue side of manga-next/core.lua: choosing the catalogue, URLs, search and feed parsing."""
@@ -59,6 +59,14 @@ def test_pick_catalog_without_jellyfin_catalogues(lua, core):
 def test_catalog_titles_lists_jellyfin_catalogues_only(lua, core, as_list):
     assert as_list(core.catalogTitles(servers(lua, GUTENBERG, HOME, OTHER))) == ["Home", "Other"]
     assert as_list(core.catalogTitles(None)) == []
+
+
+def test_strip_bom_makes_jellyfin_feeds_start_with_a_tag(lua, core):
+    with_bom = lua.eval('"\\239\\187\\191<?xml version=\\"1.0\\"?><feed/>"')
+    assert core.stripBom(with_bom) == '<?xml version="1.0"?><feed/>'
+    assert core.stripBom("<feed/>") == "<feed/>"
+    assert core.stripBom(None) is None
+    assert core.stripBom(False) is False
 
 
 def test_absolute_url(core):
