@@ -1,7 +1,7 @@
 [//]: # ( ---------------------------------------------------------------------- )
 [//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
 [//]: # (+ Created: 	2026/11/29 20:56:25.758293 )
-[//]: # (+ Revised: 	2026/11/29 21:09:03.430288 )
+[//]: # (+ Revised: 	2026/11/29 21:13:37.657666 )
 [//]: # ( ---------------------------------------------------------------------- )
 
 <div align="center">
@@ -11,7 +11,7 @@
 ### The next chapter is already on your e-reader
 
 A small add-on for [KOReader](https://koreader.rocks) that reads manga from your own
-[Jellyfin](https://jellyfin.org) server one chapter at a time. It keeps the next chapters ready,
+[Jellyfin](https://jellyfin.org) server one chapter at a time. It keeps the next chapter ready,
 clears the ones you've read, and fetches new releases by itself, so your e-reader never fills up.
 
 [![Download koreader-manga-next](https://img.shields.io/badge/Download-koreader--manga--next-2f6f5e?style=for-the-badge)](https://github.com/Ran-n/koreader-manga-next/releases/latest)
@@ -44,7 +44,7 @@ A long manga runs to a thousand chapters or more, far more than an e-reader shou
 KOReader's catalogue sync can't tell a chapter from a book: it would fill the device with whatever
 was added last. This add-on keeps manga on demand instead.
 
-- **Always the next chapter.** Open chapter 100 and chapters 101 and 102 download in the background.
+- **Always the next chapter.** Open chapter 100 and chapter 101 downloads in the background.
 - **Space stays free.** Chapters older than the one before the chapter you open are deleted.
 - **New releases arrive on their own.** When you've caught up, the add-on looks for the next chapter
   whenever the device wakes or connects to Wi-Fi, and downloads it as soon as your server has it.
@@ -59,9 +59,9 @@ was added last. This add-on keeps manga on demand instead.
 
 1. You open KOReader's catalogue, search for `0100` and download *One Piece - Chapter 0100*.
    The add-on saves it in a `One Piece` folder inside your KOReader home folder.
-2. You open it. A few seconds later chapters 101 and 102 are in the same folder; you keep reading.
+2. You open it. A few seconds later chapter 101 is in the same folder; you keep reading.
 3. At the end, KOReader asks what to do; you tap **Open next file** and chapter 101 opens.
-   Chapter 103 starts downloading, and chapter 99 is deleted.
+   Chapter 102 starts downloading, and chapter 99 is deleted.
 4. Weeks later you've read everything. When chapter 1201 comes out and your server has it, the next
    time the e-reader wakes with Wi-Fi it downloads the chapter and shows
    "One Piece: chapter 1201 is on the Kindle."
@@ -91,7 +91,7 @@ To remove it, delete those two items from `koreader/patches/`.
 1. In KOReader, add your Jellyfin catalogue if you haven't yet: **OPDS catalog › Add catalog**,
    URL `http://<your-server>:8096/opds/Books/RecentlyAdded`, with your Jellyfin user and password.
 2. Open the catalogue, search for the chapter you want to start at (`0100` works) and download it.
-3. Open it and keep reading; the next chapters follow.
+3. Open it and keep reading; the next chapter follows.
 4. Optional: if you also sync books from the same catalogue, limit the file types that Sync downloads
    (in the OPDS catalogue's sync settings) to your book formats, for example `epub, azw3, mobi, pdf`,
    so Sync leaves chapters to this add-on.
@@ -106,7 +106,7 @@ Settings are at the top of `manga-next/core.lua`:
 | --- | --- | --- |
 | `catalog_title` | `nil` | Which KOReader catalogue to use, by title; `nil` means the first Jellyfin catalogue |
 | `manga_dir` | `nil` | Folder that holds one subfolder per series; `nil` means your KOReader home folder |
-| `ahead` | `2` | How many chapters to keep ready after the one you're reading |
+| `ahead` | `1` | How many chapters to keep ready after the one you're reading (more helps when you read offline) |
 | `keep_behind` | `1` | How many read chapters to keep before the one you're reading |
 | `check_interval` | `1800` | Seconds between checks for new chapters |
 

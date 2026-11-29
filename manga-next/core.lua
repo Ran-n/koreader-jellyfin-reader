@@ -17,7 +17,7 @@ M.CONFIG = {
     catalog_title = nil,
     -- Folder that holds one subfolder per series; nil = KOReader's home folder.
     manga_dir = nil,
-    ahead = 2, -- chapters kept ready after the one being read
+    ahead = 1, -- chapters kept ready after the one being read
     keep_behind = 1, -- read chapters kept before the one being read
     check_interval = 30 * 60, -- seconds between checks for new chapters
 }
