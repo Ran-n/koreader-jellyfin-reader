@@ -1,0 +1,22 @@
+[//]: # ( ---------------------------------------------------------------------- )
+[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
+[//]: # (+ Created: 	2026/11/29 20:56:26.779511 )
+[//]: # (+ Revised: 	2026/11/29 20:56:26.964216 )
+[//]: # ( ---------------------------------------------------------------------- )
+
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Added the KOReader user patch `2-manga-next.lua`, which keeps the next two chapters of the manga you read ready on the device
+- Added deletion of chapters older than the one before the chapter you open, so a series takes only a few chapters of space
+- Added "Open next file" support at the end of a chapter: it opens the next chapter, downloading it first when needed
+- Added a check for new chapters at start-up, wake-up and Wi-Fi connect, at most every 30 minutes
+- Added saving of chapters downloaded by hand from the OPDS catalogue into their series folder
+- Added chapter lookup through the search of Jellyfin's OPDS plugin, using the catalogue's address and login from KOReader
+- Added unit tests for the patch's pure helpers, run off-device with lupa
