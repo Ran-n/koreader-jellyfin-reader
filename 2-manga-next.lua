@@ -7,7 +7,7 @@
 --[[--
 KOReader user patch (Kindle: koreader/patches/2-manga-next.lua): manga chapters on demand.
 
-Chapters are "<Series> - Chapter NNNN.cbz" files in /mnt/us/manga/<Series>/, fetched from the
+Chapters are "<Series> - Chapter NNNN.cbz" files in <home folder>/<Series>/, fetched from the
 Jellyfin OPDS catalogue chosen in manga-next/core.lua (its address and login come from opds.lua).
 - Opening chapter N fetches N+1..N+ahead in the background and deletes chapters below
   N-keep_behind, so the Kindle only holds a few chapters per series.
@@ -33,6 +33,12 @@ local util = require("util")
 
 local module_dir = DataStorage:getPatchesDir() .. "/manga-next/"
 local M = dofile(module_dir .. "core.lua")
+M.CONFIG.manga_dir = M.resolveMangaDir(M.CONFIG.manga_dir, G_reader_settings:readSetting("home_dir"),
+    require("device").home_dir)
+if not M.CONFIG.manga_dir then
+    logger.warn("manga-next: no home folder set and no manga_dir in core.lua; patch inactive")
+    return
+end
 local Fetch = dofile(module_dir .. "fetch.lua")(M)
 local CONFIG = M.CONFIG
 

@@ -1,7 +1,7 @@
 [//]: # ( ---------------------------------------------------------------------- )
 [//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
 [//]: # (+ Created: 	2026/11/29 20:56:26.779511 )
-[//]: # (+ Revised: 	2026/11/29 20:56:26.964216 )
+[//]: # (+ Revised: 	2026/11/29 21:09:03.647696 )
 [//]: # ( ---------------------------------------------------------------------- )
 
 # Changelog
@@ -19,4 +19,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added a check for new chapters at start-up, wake-up and Wi-Fi connect, at most every 30 minutes
 - Added saving of chapters downloaded by hand from the OPDS catalogue into their series folder
 - Added chapter lookup through the search of Jellyfin's OPDS plugin, using the catalogue's address and login from KOReader
+- Added automatic choice of the first Jellyfin catalogue in KOReader when `catalog_title` is not set
+- Added one folder per series inside KOReader's home folder for the chapters, unless `manga_dir` names another folder
 - Added unit tests for the patch's pure helpers, run off-device with lupa

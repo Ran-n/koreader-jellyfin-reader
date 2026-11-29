@@ -1,7 +1,7 @@
 [//]: # ( ---------------------------------------------------------------------- )
 [//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
 [//]: # (+ Created: 	2026/11/29 20:56:25.758293 )
-[//]: # (+ Revised: 	2026/11/29 20:56:25.907833 )
+[//]: # (+ Revised: 	2026/11/29 21:09:03.430288 )
 [//]: # ( ---------------------------------------------------------------------- )
 
 <div align="center">
@@ -14,12 +14,13 @@ A small add-on for [KOReader](https://koreader.rocks) that reads manga from your
 [Jellyfin](https://jellyfin.org) server one chapter at a time. It keeps the next chapters ready,
 clears the ones you've read, and fetches new releases by itself, so your e-reader never fills up.
 
-[![Get koreader-manga-next](https://img.shields.io/badge/Get-koreader--manga--next-2f6f5e?style=for-the-badge)](https://github.com/Ran-n/koreader-manga-next/archive/refs/heads/main.zip)
+[![Download koreader-manga-next](https://img.shields.io/badge/Download-koreader--manga--next-2f6f5e?style=for-the-badge)](https://github.com/Ran-n/koreader-manga-next/releases/latest)
 
-[![GitHub](https://img.shields.io/badge/GitHub-repository-181717?style=flat-square&logo=github)](https://github.com/Ran-n/koreader-manga-next)
-[![GitLab](https://img.shields.io/badge/GitLab-repository-FC6D26?style=flat-square&logo=gitlab)](https://gitlab.com/Ran-n/koreader-manga-next)
-[![Codeberg](https://img.shields.io/badge/Codeberg-repository-2185D0?style=flat-square&logo=codeberg)](https://codeberg.org/ran-n/koreader-manga-next)
+[![GitHub-releases](https://img.shields.io/badge/GitHub-releases-181717?style=flat-square&logo=github)](https://github.com/Ran-n/koreader-manga-next/releases)
+[![GitLab-releases](https://img.shields.io/badge/GitLab-releases-FC6D26?style=flat-square&logo=gitlab)](https://gitlab.com/Ran-n/koreader-manga-next/-/releases)
+[![Codeberg-releases](https://img.shields.io/badge/Codeberg-releases-2185D0?style=flat-square&logo=codeberg)](https://codeberg.org/ran-n/koreader-manga-next/releases)
 
+[![Version](https://img.shields.io/github/v/release/Ran-n/koreader-manga-next?style=flat-square)](https://github.com/Ran-n/koreader-manga-next/releases/latest)
 [![Runs on KOReader](https://img.shields.io/badge/runs%20on-KOReader-555?style=flat-square)](https://koreader.rocks)
 [![Status: early](https://img.shields.io/badge/status-early-orange?style=flat-square)](CHANGELOG.md)
 [![License: PBL v2.0](https://img.shields.io/badge/license-PBL%20v2.0-blue?style=flat-square)](LICENSE)
@@ -57,7 +58,7 @@ was added last. This add-on keeps manga on demand instead.
 ## A reading session
 
 1. You open KOReader's catalogue, search for `0100` and download *One Piece - Chapter 0100*.
-   The add-on saves it in `/mnt/us/manga/One Piece/`.
+   The add-on saves it in a `One Piece` folder inside your KOReader home folder.
 2. You open it. A few seconds later chapters 101 and 102 are in the same folder; you keep reading.
 3. At the end, KOReader asks what to do; you tap **Open next file** and chapter 101 opens.
    Chapter 103 starts downloading, and chapter 99 is deleted.
@@ -74,8 +75,8 @@ You need KOReader on your e-reader, a Jellyfin server with the official
 **Books** library, one file per chapter, named `<Series> - Chapter NNNN.cbz`
 (for example `One Piece - Chapter 0101.cbz`).
 
-1. Download the add-on ([zip of the latest version](https://github.com/Ran-n/koreader-manga-next/archive/refs/heads/main.zip))
-   and unpack it.
+1. Download `koreader-manga-next-<version>.zip` from the
+   [latest release](https://github.com/Ran-n/koreader-manga-next/releases/latest) and unpack it.
 2. Connect the e-reader to your computer and close KOReader.
 3. Copy `2-manga-next.lua` and the `manga-next` folder into `koreader/patches/` on the e-reader
    (create the `patches` folder if it isn't there).
@@ -104,7 +105,7 @@ Settings are at the top of `manga-next/core.lua`:
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `catalog_title` | `nil` | Which KOReader catalogue to use, by title; `nil` means the first Jellyfin catalogue |
-| `manga_dir` | `/mnt/us/manga` | Where chapters are kept (Kindle path; on a Kobo, for example `/mnt/onboard/manga`) |
+| `manga_dir` | `nil` | Folder that holds one subfolder per series; `nil` means your KOReader home folder |
 | `ahead` | `2` | How many chapters to keep ready after the one you're reading |
 | `keep_behind` | `1` | How many read chapters to keep before the one you're reading |
 | `check_interval` | `1800` | Seconds between checks for new chapters |
@@ -123,7 +124,8 @@ Settings are at the top of `manga-next/core.lua`:
 > [!WARNING]
 > Chapters older than `keep_behind` before the one you open are **deleted from the e-reader**,
 > together with KOReader's notes and highlights for them. They stay on your server and can be
-> downloaded again.
+> downloaded again. Only files named `<Series> - Chapter NNNN.cbz` inside a series folder are ever
+> deleted; books and other files in your home folder are never touched.
 
 ---
 
@@ -142,8 +144,8 @@ No. It uses the Jellyfin login you already gave KOReader's catalogue.
 
 <details><summary><b>Which devices does it work on?</b></summary>
 
-Any device that runs KOReader with user patches. It was written on a Kindle; on other devices set
-`manga_dir` to a folder there.
+Any device that runs KOReader with user patches. It was written on a Kindle; chapters go into your
+KOReader home folder on any device.
 </details>
 
 <details><summary><b>Does it replace KOReader's catalogue Sync?</b></summary>

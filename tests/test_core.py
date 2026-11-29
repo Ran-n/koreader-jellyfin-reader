@@ -70,7 +70,25 @@ def test_search_term_is_the_exact_title(core):
 
 
 def test_series_dir_replaces_unsafe_characters(core):
-    assert core.seriesDir('Re:Zero / "Part" 2?') == "/mnt/us/manga/Re_Zero _ _Part_ 2_"
+    core.CONFIG.manga_dir = "/mnt/us/books"
+    try:
+        assert core.seriesDir('Re:Zero / "Part" 2?') == "/mnt/us/books/Re_Zero _ _Part_ 2_"
+    finally:
+        core.CONFIG.manga_dir = None
+
+
+@pytest.mark.parametrize(
+    ("configured", "home", "device", "expected"),
+    [
+        (None, "/mnt/us/books", "/mnt/us/documents", "/mnt/us/books"),
+        ("/mnt/us/manga/", "/mnt/us/books", None, "/mnt/us/manga"),
+        (None, None, "/mnt/onboard", "/mnt/onboard"),
+        (None, "", "/mnt/onboard", "/mnt/onboard"),
+        (None, None, None, None),
+    ],
+)
+def test_resolve_manga_dir(core, configured, home, device, expected):
+    assert core.resolveMangaDir(configured, home, device) == expected
 
 
 @pytest.mark.parametrize(

@@ -15,11 +15,19 @@ M.CONFIG = {
     -- OPDS catalogue (KOReader's opds.lua) whose address and login are used: the one with this
     -- title, or when nil the first catalogue served by Jellyfin's OPDS plugin (URL with /opds).
     catalog_title = nil,
-    manga_dir = "/mnt/us/manga", -- Kindle; e.g. "/mnt/onboard/manga" on a Kobo
+    -- Folder that holds one subfolder per series; nil = KOReader's home folder.
+    manga_dir = nil,
     ahead = 2, -- chapters kept ready after the one being read
     keep_behind = 1, -- read chapters kept before the one being read
     check_interval = 30 * 60, -- seconds between checks for new chapters
 }
+
+-- The configured folder, else KOReader's home folder setting, else the device's default home.
+function M.resolveMangaDir(configured, home_dir, device_home)
+    for _, dir in ipairs({ configured or "", home_dir or "", device_home or "" }) do
+        if dir ~= "" then return (dir:gsub("/+$", "")) end
+    end
+end
 
 function M.parseChapterName(basename)
     local prefix, digits = basename:match("^(.-)%s+%-%s+Chapter%s+(%d+)%.[cC][bB][zZ]$")
