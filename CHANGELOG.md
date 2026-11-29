@@ -1,7 +1,7 @@
 [//]: # ( ---------------------------------------------------------------------- )
 [//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
 [//]: # (+ Created: 	2026/11/29 20:56:26.779511 )
-[//]: # (+ Revised: 	2026/11/29 21:26:56.005129 )
+[//]: # (+ Revised: 	2026/11/29 21:51:21.441248 )
 [//]: # ( ---------------------------------------------------------------------- )
 
 # Changelog
@@ -10,6 +10,19 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+## [0.2.0] - 2026-11-29
+
+### Added
+
+- Added the Tools → Manga next menu to change every setting on the e-reader, kept across updates
+- Added the `enabled` setting to stop fetching and deleting chapters without removing the add-on
+- Added Check for new chapters now and Reset to defaults to the menu
+- Added the `series_folders` setting to keep one subfolder per series, as before
+
+### Changed
+
+- Changed where chapters are kept: directly in KOReader's home folder instead of one subfolder per series
 
 ## [0.1.1] - 2026-11-29
 
