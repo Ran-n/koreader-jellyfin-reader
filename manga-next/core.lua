@@ -5,18 +5,23 @@
 -- ------------------------------------------------------------------------------
 
 --[[--
-manga-next core: settings and pure helpers (no KOReader modules), unit-tested off-device
-(tests/). Loaded by ../2-manga-next.lua with dofile().
+manga-next core: default settings and pure helpers (no KOReader modules), unit-tested off-device
+(tests/). Loaded by ../2-manga-next.lua with dofile(). The values below are the defaults; the
+reader changes them on the device in Tools > Manga next, which keeps them across updates.
 --]]--
 
 local M = {}
 
 M.CONFIG = {
+    enabled = true, -- false: the patch fetches and deletes nothing
+
     -- OPDS catalogue (KOReader's opds.lua) whose address and login are used: the one with this
     -- title, or when nil the first catalogue served by Jellyfin's OPDS plugin (URL with /opds).
     catalog_title = nil,
-    -- Folder that holds one subfolder per series; nil = KOReader's home folder.
+    -- Folder that holds the chapters; nil = KOReader's home folder.
     manga_dir = nil,
+    -- false: chapters sit directly in manga_dir; true: one subfolder per series.
+    series_folders = false,
     ahead = 1, -- chapters kept ready after the one being read
     keep_behind = 1, -- read chapters kept before the one being read
     check_interval = 30 * 60, -- seconds between checks for new chapters
@@ -47,11 +52,21 @@ function M.searchTerm(series, n)
 end
 
 function M.seriesDir(series)
+    if not M.CONFIG.series_folders then return M.CONFIG.manga_dir end
     return M.CONFIG.manga_dir .. "/" .. (series:gsub('[/\\:%*%?"<>|]', "_"))
 end
 
 function M.opdsRoot(catalog_url)
     return catalog_url:match("^(.-/opds)/") or catalog_url:match("^(.-/opds)$")
+end
+
+-- Titles of the catalogues in servers (opds.lua "servers") that Jellyfin's OPDS plugin serves.
+function M.catalogTitles(servers)
+    local titles = {}
+    for _, server in ipairs(servers or {}) do
+        if server.title and server.url and M.opdsRoot(server.url) then table.insert(titles, server.title) end
+    end
+    return titles
 end
 
 -- servers: KOReader's opds.lua "servers" list. Returns { root, user, password } or nil.

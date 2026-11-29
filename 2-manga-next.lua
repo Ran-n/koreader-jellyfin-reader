@@ -7,19 +7,20 @@
 --[[--
 KOReader user patch (Kindle: koreader/patches/2-manga-next.lua): manga chapters on demand.
 
-Chapters are "<Series> - Chapter NNNN.cbz" files in <home folder>/<Series>/, fetched from the
+Chapters are "<Series> - Chapter NNNN.cbz" files in KOReader's home folder, fetched from the
 Jellyfin OPDS catalogue chosen in manga-next/core.lua (its address and login come from opds.lua).
 - Opening chapter N fetches N+1..N+ahead in the background and deletes chapters below
   N-keep_behind, so the Kindle only holds a few chapters per series.
 - "Open next file" at the end of a chapter opens chapter N+1 (fetching it if needed).
 - On start, wake-up and Wi-Fi connect (at most every check_interval), every series gets the
   chapters after the last one opened, as soon as the server has them.
-- A chapter downloaded by hand from the OPDS catalogue is saved into its series folder.
+- A chapter downloaded by hand from the OPDS catalogue is saved under its chapter file name
+  (in its series folder when series_folders is on).
+Settings: Tools > Manga next (saved in KOReader's settings; defaults in manga-next/core.lua).
 Install: copy this file and the manga-next/ folder into koreader/patches/ on the device.
 --]]--
 
 local DataStorage = require("datastorage")
-local DocSettings = require("docsettings")
 local FileManager = require("apps/filemanager/filemanager")
 local InfoMessage = require("ui/widget/infomessage")
 local NetworkMgr = require("ui/network/manager")
@@ -33,13 +34,15 @@ local util = require("util")
 
 local module_dir = DataStorage:getPatchesDir() .. "/manga-next/"
 local M = dofile(module_dir .. "core.lua")
-M.CONFIG.manga_dir = M.resolveMangaDir(M.CONFIG.manga_dir, G_reader_settings:readSetting("home_dir"),
-    require("device").home_dir)
-if not M.CONFIG.manga_dir then
+local Settings = dofile(module_dir .. "settings.lua")(M, G_reader_settings, function()
+    return G_reader_settings:readSetting("home_dir"), require("device").home_dir
+end)
+if not Settings.load() then
     logger.warn("manga-next: no home folder set and no manga_dir in core.lua; patch inactive")
     return
 end
 local Fetch = dofile(module_dir .. "fetch.lua")(M)
+local Library = dofile(module_dir .. "library.lua")(M)
 local CONFIG = M.CONFIG
 
 local busy = false
@@ -63,19 +66,6 @@ end
 
 local function chapterOf(path)
     return M.parseChapterName(select(2, util.splitFilePathName(path)))
-end
-
-local function scanSeries(dir)
-    local chapters = {}
-    if lfs.attributes(dir, "mode") ~= "directory" then return chapters end
-    for name in lfs.dir(dir) do
-        local series, n = M.parseChapterName(name)
-        if series then
-            local path = dir .. "/" .. name
-            chapters[n] = { path = path, opened = DocSettings:hasSidecarFile(path) }
-        end
-    end
-    return chapters
 end
 
 local function reportResults(results, announce)
@@ -112,7 +102,7 @@ end
 local function onChapterOpened(file)
     local series, n = chapterOf(file)
     if not series then return end
-    local chapters = scanSeries(M.seriesDir(series))
+    local chapters = Library.chaptersOf(series)
     for _, old in ipairs(M.stale(n, chapters, CONFIG.keep_behind)) do
         FileManager:deleteFile(chapters[old].path, true)
     end
@@ -124,17 +114,20 @@ local function onChapterOpened(file)
 end
 
 local function checkAllSeries()
-    if busy or os.time() - last_check < CONFIG.check_interval then return end
-    if lfs.attributes(CONFIG.manga_dir, "mode") ~= "directory" or not NetworkMgr:isOnline() then return end
+    if busy or lfs.attributes(CONFIG.manga_dir, "mode") ~= "directory" or not NetworkMgr:isOnline() then return end
     last_check = os.time()
     local jobs = {}
-    for name in lfs.dir(CONFIG.manga_dir) do
-        local chapters = name:sub(1, 1) ~= "." and scanSeries(CONFIG.manga_dir .. "/" .. name) or {}
-        local position = M.readingPosition(chapters)
-        local numbers = position and M.wanted(position, chapters, CONFIG.ahead) or {}
-        if #numbers > 0 then table.insert(jobs, { series = name, numbers = numbers }) end
+    for _, dir in ipairs(Library.chapterFolders()) do
+        for series, chapters in pairs(Library.listChapters(dir)) do
+            local numbers = M.wanted(M.readingPosition(chapters), chapters, CONFIG.ahead)
+            if #numbers > 0 then table.insert(jobs, { series = series, numbers = numbers }) end
+        end
     end
     fetchInBackground(jobs, function(results) reportResults(results, true) end)
+end
+
+local function checkIfDue()
+    if CONFIG.enabled and os.time() - last_check >= CONFIG.check_interval then checkAllSeries() end
 end
 
 local function openChapter(ui, path)
@@ -169,28 +162,28 @@ end
 
 addHandler(ReaderStatus, "onReaderReady", function(self)
     local file = self.document and self.document.file
-    if file then UIManager:scheduleIn(2, function() safely(onChapterOpened, file) end) end
+    if file and CONFIG.enabled then UIManager:scheduleIn(2, function() safely(onChapterOpened, file) end) end
 end)
 
 local original_next = ReaderStatus.onOpenNextOrPreviousFileInFolder
 function ReaderStatus:onOpenNextOrPreviousFileInFolder(prev)
     local file = self.document and self.document.file
     local series, n
-    if file and not prev then series, n = chapterOf(file) end
+    if file and not prev and CONFIG.enabled then series, n = chapterOf(file) end
     if not series then return original_next(self, prev) end
     safely(openNextChapter, self, series, n)
     return true
 end
 
 local function scheduleCheck()
-    UIManager:scheduleIn(5, function() safely(checkAllSeries) end)
+    UIManager:scheduleIn(5, function() safely(checkIfDue) end)
 end
 for _, class in ipairs({ ReaderStatus, FileManager }) do
     addHandler(class, "onResume", scheduleCheck)
     addHandler(class, "onNetworkConnected", scheduleCheck)
 end
 
--- Chapters downloaded by hand from the catalogue go into their series folder.
+-- Chapters downloaded by hand from the catalogue get the chapter file name (and series folder, if on).
 userpatch.registerPatchPluginFunc("opds", function()
     local OPDSBrowser = require("opdsbrowser")
     if OPDSBrowser.manga_next_patched then return end
@@ -199,10 +192,22 @@ userpatch.registerPatchPluginFunc("opds", function()
     OPDSBrowser.getLocalDownloadPath = function(self, filename, filetype, remote_url)
         local path = original_path(self, filename, filetype, remote_url)
         local series, n = chapterOf(path)
-        if self.sync or not series then return path end
+        if self.sync or not series or not CONFIG.enabled then return path end
         util.makePath(M.seriesDir(series))
         return M.seriesDir(series) .. "/" .. M.chapterFileName(series, n)
     end
 end)
 
-UIManager:scheduleIn(15, function() safely(checkAllSeries) end)
+-- Tools > Manga next, in the file browser and in the reader.
+local Menu = dofile(module_dir .. "menu.lua")(M, Settings, {
+    catalogTitles = Fetch.catalogTitles,
+    checkNow = function()
+        if busy then return notify("Manga: already downloading.") end
+        if not NetworkMgr:isOnline() then return notify("Manga: turn on Wi-Fi first.") end
+        notify("Manga: checking for new chapters…")
+        safely(checkAllSeries)
+    end,
+})
+Menu.install()
+
+UIManager:scheduleIn(15, function() safely(checkIfDue) end)

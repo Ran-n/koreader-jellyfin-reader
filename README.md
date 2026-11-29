@@ -1,7 +1,7 @@
 [//]: # ( ---------------------------------------------------------------------- )
 [//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
 [//]: # (+ Created: 	2026/11/29 20:56:25.758293 )
-[//]: # (+ Revised: 	2026/11/29 21:13:37.657666 )
+[//]: # (+ Revised: 	2026/11/29 21:44:01.492660 )
 [//]: # ( ---------------------------------------------------------------------- )
 
 <div align="center">
@@ -58,8 +58,8 @@ was added last. This add-on keeps manga on demand instead.
 ## A reading session
 
 1. You open KOReader's catalogue, search for `0100` and download *One Piece - Chapter 0100*.
-   The add-on saves it in a `One Piece` folder inside your KOReader home folder.
-2. You open it. A few seconds later chapter 101 is in the same folder; you keep reading.
+   The add-on saves it in your KOReader home folder, next to your books.
+2. You open it. A few seconds later chapter 101 is there too; you keep reading.
 3. At the end, KOReader asks what to do; you tap **Open next file** and chapter 101 opens.
    Chapter 102 starts downloading, and chapter 99 is deleted.
 4. Weeks later you've read everything. When chapter 1201 comes out and your server has it, the next
@@ -100,15 +100,23 @@ To remove it, delete those two items from `koreader/patches/`.
 
 ## Settings
 
-Settings are at the top of `manga-next/core.lua`:
+Change them on the e-reader in **Tools → Manga next** (in the file browser or while reading).
+Each change applies at once and is kept in KOReader's settings, so updating the add-on doesn't
+reset it. **Reset to defaults** goes back to the values below, which are at the top of
+`manga-next/core.lua`.
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `catalog_title` | `nil` | Which KOReader catalogue to use, by title; `nil` means the first Jellyfin catalogue |
-| `manga_dir` | `nil` | Folder that holds one subfolder per series; `nil` means your KOReader home folder |
-| `ahead` | `1` | How many chapters to keep ready after the one you're reading (more helps when you read offline) |
-| `keep_behind` | `1` | How many read chapters to keep before the one you're reading |
-| `check_interval` | `1800` | Seconds between checks for new chapters |
+| Menu item | Setting | Default | What it does |
+| --- | --- | --- | --- |
+| Fetch chapters automatically | `enabled` | on | Off: nothing is downloaded or deleted, and **Open next file** works as usual |
+| Catalogue | `catalog_title` | first Jellyfin one | Which KOReader catalogue's address and login to use |
+| Chapters kept ready | `ahead` | `1` | Chapters kept ready after the one you're reading, 1–10 (more helps when you read offline) |
+| Read chapters kept | `keep_behind` | `1` | Read chapters kept before the one you're reading, 0–10 |
+| Check for new chapters every | `check_interval` | 30 min | Time between checks for new chapters, 5 min to 24 h |
+| Chapter folder | `manga_dir` | home folder | Folder that holds the chapters |
+| One folder per series | `series_folders` | off | On: each series gets its own subfolder of the chapter folder |
+
+**Check for new chapters now** looks for new chapters straight away. Changing the folder settings
+doesn't move chapters you already have.
 
 ---
 
@@ -124,7 +132,7 @@ Settings are at the top of `manga-next/core.lua`:
 > [!WARNING]
 > Chapters older than `keep_behind` before the one you open are **deleted from the e-reader**,
 > together with KOReader's notes and highlights for them. They stay on your server and can be
-> downloaded again. Only files named `<Series> - Chapter NNNN.cbz` inside a series folder are ever
+> downloaded again. Only files named `<Series> - Chapter NNNN.cbz` in the chapter folder are ever
 > deleted; books and other files in your home folder are never touched.
 
 ---
@@ -201,8 +209,11 @@ in [CONTRIBUTORS](CONTRIBUTORS), which is also the license's revenue-share recor
 | Document | What's in it |
 | --- | --- |
 | [`2-manga-next.lua`](2-manga-next.lua) | The patch KOReader loads: behaviour and hooks |
-| [`manga-next/core.lua`](manga-next/core.lua) | Settings and pure helpers (names, search, what to keep) |
+| [`manga-next/core.lua`](manga-next/core.lua) | Default settings and pure helpers (names, search, what to keep) |
 | [`manga-next/fetch.lua`](manga-next/fetch.lua) | Catalogue search and downloads, run in a subprocess |
+| [`manga-next/library.lua`](manga-next/library.lua) | The chapter files on the e-reader, grouped by series |
+| [`manga-next/settings.lua`](manga-next/settings.lua) | Saved settings: defaults, checks and reset |
+| [`manga-next/menu.lua`](manga-next/menu.lua) | The Tools → Manga next menu |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to report problems and submit changes |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 | [CONTRIBUTORS](CONTRIBUTORS) | Who owns and shares in the project |

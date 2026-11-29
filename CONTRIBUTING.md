@@ -1,7 +1,7 @@
 [//]: # ( ---------------------------------------------------------------------- )
 [//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
 [//]: # (+ Created: 	2026/11/29 20:56:26.167558 )
-[//]: # (+ Revised: 	2026/11/29 20:56:26.340304 )
+[//]: # (+ Revised: 	2026/11/29 21:44:01.809626 )
 [//]: # ( ---------------------------------------------------------------------- )
 
 Thank you for your interest in contributing.
@@ -60,7 +60,8 @@ Open an issue that describes the problem, your proposed solution, and the altern
 
 Run the tests from the repository root with
 `uv run --no-project --with pytest --with lupa pytest tests -q`. They cover the pure helpers in
-`manga-next/core.lua` and check that every Lua file compiles.
+`manga-next/core.lua`, the saved settings, the menu (with stand-ins for KOReader's widgets) and check
+that every Lua file compiles.
 
 Keep each pull request focused on one concern.
 Do not include credentials, server addresses, private configuration, or unrelated generated files.
@@ -71,6 +72,9 @@ Do not include credentials, server addresses, private configuration, or unrelate
 
 - Logic that needs no KOReader module goes in `manga-next/core.lua`, with a test.
 - Network code that runs in the download subprocess goes in `manga-next/fetch.lua`; it must not touch the UI.
+- Reading the chapter files on the device goes in `manga-next/library.lua`.
+- Saved settings and their checks go in `manga-next/settings.lua`; menu items go in `manga-next/menu.lua`.
+- A new setting needs a default in `core.lua`, a check in `settings.lua`, a menu item and a README row.
 - `2-manga-next.lua` holds the KOReader behaviour and the hooks that wire it up.
 - A function has at most 40 code lines and at most 4 parameters; nesting is at most 3 blocks deep.
 - Every error reaches the reader as a short message or is logged with `logger.warn`; none is swallowed.

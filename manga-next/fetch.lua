@@ -6,7 +6,7 @@
 
 --[[--
 manga-next fetch: finds chapters in the Jellyfin OPDS catalogue and downloads them.
-fetchJobs() runs in a subprocess and writes one result line per chapter to RESULT_FILE;
+fetchJobs() runs in a subprocess and writes one result line per chapter to resultFile();
 readResults() reads them back in KOReader's main process.
 Usage: local Fetch = dofile(".../fetch.lua")(core)
 --]]--
@@ -21,11 +21,24 @@ local socketutil = require("socketutil")
 local util = require("util")
 
 return function(M)
-    local Fetch = { RESULT_FILE = M.CONFIG.manga_dir .. "/.manga-next-result" }
+    local Fetch = {}
+
+    -- In the chapter folder, which the reader may change from the menu.
+    local function resultFile()
+        return M.CONFIG.manga_dir .. "/.manga-next-result"
+    end
+
+    local function opdsServers()
+        return LuaSettings:open(DataStorage:getSettingsDir() .. "/opds.lua"):readSetting("servers")
+    end
 
     local function loadCatalog()
-        local settings = LuaSettings:open(DataStorage:getSettingsDir() .. "/opds.lua")
-        return M.pickCatalog(settings:readSetting("servers"), M.CONFIG.catalog_title)
+        return M.pickCatalog(opdsServers(), M.CONFIG.catalog_title)
+    end
+
+    -- Titles of KOReader's catalogues served by Jellyfin, for the menu.
+    function Fetch.catalogTitles()
+        return M.catalogTitles(opdsServers())
     end
 
     local function httpGet(catalog, url, sink)
@@ -79,7 +92,7 @@ return function(M)
 
     -- jobs: list of { series =, numbers = { n, ... } }
     function Fetch.fetchJobs(jobs)
-        local out = io.open(Fetch.RESULT_FILE, "w")
+        local out = io.open(resultFile(), "w")
         if not out then return end
         local catalog = loadCatalog()
         if not catalog then
@@ -93,14 +106,14 @@ return function(M)
 
     function Fetch.readResults()
         local results = { ok = {}, err = {} }
-        local file = io.open(Fetch.RESULT_FILE, "r")
+        local file = io.open(resultFile(), "r")
         if not file then return results end
         for line in file:lines() do
             local kind, series, value = M.parseResultLine(line)
             if kind and results[kind] then table.insert(results[kind], { series = series, value = value }) end
         end
         file:close()
-        os.remove(Fetch.RESULT_FILE)
+        os.remove(resultFile())
         return results
     end
 
