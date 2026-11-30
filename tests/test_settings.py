@@ -1,123 +1,96 @@
 #!/usr/bin/env python3
 """
-Authors: Ran# <ran.hash@proton.me>
-Created: 2026/11/29 21:40:36.606821
-Revised: 2026/11/29 21:43:16.476249
-"""
+Tests for settings.lua: defaults, saved values, validation and the folder fallback.
 
-"""Tests for manga-next/settings.lua: defaults, saved values from the menu, validation and reset."""
+Authors: Ran# <ran.hash@proton.me>
+Created: 2026/11/30 08:15:09.801338
+Revised: 2026/11/30 16:46:12.481458
+"""
 
 import pytest
-from conftest import REPO
-
-FAKE_STORE = """
-local store = { data = {} }
-function store:readSetting(key) return self.data[key] end
-function store:saveSetting(key, value) self.data[key] = value end
-function store:delSetting(key) self.data[key] = nil end
-return store
-"""
 
 
 @pytest.fixture
-def env(lua):
-    """A fresh core, a fake G_reader_settings and settings.lua bound to them (home folder /mnt/us/books)."""
-    core = lua.eval(f"dofile([[{REPO / 'manga-next' / 'core.lua'}]])")
-    store = lua.execute(FAKE_STORE)
-    homes = lua.eval('function() return "/mnt/us/books", "/mnt/us/documents" end')
-    settings = lua.eval(f"dofile([[{REPO / 'manga-next' / 'settings.lua'}]])")(core, store, homes)
-    return core, store, settings
-
-
-def save(lua, store, values):
-    store.data["manga_next"] = lua.table_from(values)
-
-
-def test_load_without_saved_settings_uses_the_defaults(env):
-    core, _, settings = env
+def env(lua, load, core, settings_file):
+    homes = lua.eval('function() return "/mnt/us/books", "/mnt/us" end')
+    settings = load("settings")(core, settings_file, homes)
     assert settings.load() is True
-    config = core.CONFIG
-    assert (config.enabled, config.ahead, config.keep_behind, config.check_interval) == (True, 1, 1, 1800)
-    assert (config.manga_dir, config.series_folders, config.catalog_title) == ("/mnt/us/books", False, None)
+    return core, settings, settings_file
 
 
-def test_load_applies_valid_saved_values(lua, env):
-    core, store, settings = env
-    values = {"ahead": 3, "keep_behind": 0, "check_interval": 600, "series_folders": True, "enabled": False}
-    save(lua, store, values | {"manga_dir": "/mnt/us/manga/", "catalog_title": "Home"})
-    settings.load()
-    for key, value in values.items():
-        assert core.CONFIG[key] == value
-    assert (core.CONFIG.manga_dir, core.CONFIG.catalog_title) == ("/mnt/us/manga", "Home")
+def test_defaults(env):
+    core, settings, _ = env
+    c = core.CONFIG
+    assert (c.enabled, c.ahead, c.keep_behind, c.check_interval, c.folder) == (
+        True,
+        1,
+        1,
+        1800,
+        "/mnt/us/books",
+    )
+    assert (c.series_folders, c.report_progress, c.show_covers, c.catalog_title) == (False, True, True, None)
+    assert settings.isDefault("ahead") is True
+
+
+def test_set_saves_and_applies(env):
+    core, settings, store = env
+    settings.set("ahead", 3)
+    settings.set("folder", "/mnt/us/manga")
+    assert (core.CONFIG.ahead, core.CONFIG.folder) == (3, "/mnt/us/manga")
+    assert store.data.jellyfin_reader.ahead == 3
+    settings.set("ahead", None)
+    assert core.CONFIG.ahead == 1 and settings.isDefault("ahead")
+
+
+def test_unknown_key_is_refused(env):
+    _, settings, _ = env
+    with pytest.raises(Exception, match="unknown Jellyfin reader setting"):
+        settings.set("nope", 1)
 
 
 @pytest.mark.parametrize(
     ("key", "value"),
     [
-        ("ahead", 0),
         ("ahead", 11),
+        ("ahead", -1),
         ("ahead", 1.5),
-        ("ahead", "2"),
-        ("keep_behind", -1),
         ("check_interval", 60),
         ("enabled", "yes"),
-        ("manga_dir", ""),
-        ("catalog_title", 5),
+        ("folder", ""),
     ],
 )
-def test_load_ignores_invalid_values(lua, env, key, value):
-    core, store, settings = env
+def test_invalid_saved_values_are_ignored(lua, env, key, value):
+    core, settings, store = env
+    default = settings.DEFAULTS[key]
+    store.data.jellyfin_reader = lua.table_from({key: value})
     settings.load()
-    before = core.CONFIG[key]
-    save(lua, store, {key: value, "unknown_key": 1})
-    settings.load()
-    assert core.CONFIG[key] == before
-    assert core.CONFIG["unknown_key"] is None
+    expected = "/mnt/us/books" if key == "folder" else default
+    assert core.CONFIG[key] == expected
 
 
-def test_set_saves_and_applies_at_once(env):
-    core, store, settings = env
-    settings.load()
-    settings.set("ahead", 4)
-    assert core.CONFIG.ahead == 4
-    assert store.data["manga_next"]["ahead"] == 4
-    assert settings.isDefault("ahead") is False
-
-
-def test_set_nil_goes_back_to_the_default(env):
-    core, _, settings = env
-    settings.set("manga_dir", "/mnt/us/manga")
-    assert core.CONFIG.manga_dir == "/mnt/us/manga"
-    settings.set("manga_dir", None)
-    assert core.CONFIG.manga_dir == "/mnt/us/books"
-    assert settings.isDefault("manga_dir") is True
-
-
-def test_set_rejects_unknown_settings(env):
-    _, _, settings = env
-    with pytest.raises(Exception, match="unknown manga%-next setting|unknown manga-next setting"):
-        settings.set("nope", 1)
-
-
-def test_reset_forgets_everything(env):
-    core, store, settings = env
-    settings.set("ahead", 5)
-    settings.set("series_folders", True)
+def test_reset(env):
+    core, settings, _ = env
+    settings.set("keep_behind", 0)
     settings.reset()
-    assert store.data["manga_next"] is None
-    assert (core.CONFIG.ahead, core.CONFIG.series_folders) == (1, False)
+    assert core.CONFIG.keep_behind == 1
 
 
-def test_load_reports_no_folder(lua):
-    core = lua.eval(f"dofile([[{REPO / 'manga-next' / 'core.lua'}]])")
-    store = lua.execute(FAKE_STORE)
-    no_homes = lua.eval("function() return nil, nil end")
-    settings = lua.eval(f"dofile([[{REPO / 'manga-next' / 'settings.lua'}]])")(core, store, no_homes)
+def test_no_folder_at_all(lua, load, core, settings_file):
+    settings = load("settings")(core, settings_file, lua.eval("function() return nil, nil end"))
     assert settings.load() is False
 
 
-def test_limits_match_the_defaults(env):
-    _, _, settings = env
-    for key in ("ahead", "keep_behind", "check_interval"):
-        limits = settings.LIMITS[key]
-        assert limits["min"] <= settings.DEFAULTS[key] <= limits["max"]
+def test_the_old_patch_settings_are_carried_over_once(lua, load, core, settings_file):
+    settings_file.data.manga_next = lua.table_from({"ahead": 4, "manga_dir": "/mnt/us/manga", "gone": 1})
+    homes = lua.eval('function() return "/mnt/us/books", "/mnt/us" end')
+    load("settings")(core, settings_file, homes).load()
+    assert (core.CONFIG.ahead, core.CONFIG.folder) == (4, "/mnt/us/manga")
+    assert settings_file.data.manga_next is None
+
+
+def test_new_settings_win_over_the_old_patch_ones(lua, load, core, settings_file):
+    settings_file.data.jellyfin_reader = lua.table_from({"ahead": 2})
+    settings_file.data.manga_next = lua.table_from({"ahead": 4})
+    homes = lua.eval('function() return "/mnt/us/books", "/mnt/us" end')
+    load("settings")(core, settings_file, homes).load()
+    assert core.CONFIG.ahead == 2 and settings_file.data.manga_next is None

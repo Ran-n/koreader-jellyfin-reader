@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/11/29 20:56:26.779511 )
-[//]: # (+ Revised: 	2026/11/29 22:31:27.290934 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/11/29 20:56:26.779511
++ Revised: 	2026/11/30 16:46:12.528569
+-->
 
 # Changelog
 
@@ -10,6 +10,33 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+### Added
+
+- Added a browser for Jellyfin's book libraries: libraries, series in reading order and items, showing what's on the device and how far you read
+- Added covers beside libraries, series and items in the browser, with the Show covers when browsing setting to turn them off; a list shows at once and its covers follow, with a letter box for items without one
+- Added the item's cover above its Open, Stream and Download buttons
+- Added a search button to the browser that finds a name, or a number whatever its leading zeros, in the list on screen
+- Added a page kept per browser level: going back or closing a stream shows the page you left, and lists aren't asked again while the browser is open
+- Added page-by-page streaming of CBZ comics and manga, which fetches the next page while you read and moves on to the next item after the last page
+- Added streaming of books and other non-CBZ items: downloaded to a scratch folder, opened where Jellyfin says you were, and deleted when closed, keeping KOReader's position and highlights
+- Added downloads of any book, comic or manga, with the next items of a series kept ready for offline reading
+- Added Open next file for downloaded series items, fetching the next item when it isn't on the device yet
+- Added deletion of read series items beyond the ones kept, and of items fetched ahead of a place you jumped away from, limited to files this plugin downloaded
+- Added checks for new items on start, wake-up and Wi-Fi connect
+- Added reading progress sent to Jellyfin, queued while offline, and downloaded items opening where another device left them
+- Added the Tools → Jellyfin reader menu with every setting, kept across updates
+- Added the fix for KOReader's own catalogue showing nothing with Jellyfin feeds (byte order mark)
+
+### Changed
+
+- Renamed the project from koreader-manga-next to koreader-jellyfin-reader (the old addresses redirect)
+- Changed the add-on from a manga-only user patch into a KOReader plugin (`jellyfinreader.koplugin`) for any book, comic or manga, which needs the Reader plugin on the Jellyfin server
+- Changed how the next item is found: Jellyfin's reading order instead of searching the catalogue for a chapter file name
+
+### Removed
+
+- Removed the `2-manga-next.lua` user patch and its `manga-next` folder; delete them from `koreader/patches/` when installing the plugin; its settings are carried over and removed from KOReader's settings
 
 ## [0.2.1] - 2026-11-29
 

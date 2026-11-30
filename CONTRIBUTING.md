@@ -1,7 +1,7 @@
 [//]: # ( ---------------------------------------------------------------------- )
 [//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
 [//]: # (+ Created: 	2026/11/29 20:56:26.167558 )
-[//]: # (+ Revised: 	2026/11/29 21:44:01.809626 )
+[//]: # (+ Revised: 	2026/11/30 08:20:37.110828 )
 [//]: # ( ---------------------------------------------------------------------- )
 
 Thank you for your interest in contributing.
@@ -31,13 +31,13 @@ in [CONTRIBUTORS](CONTRIBUTORS).
 
 ## Reporting Bugs
 
-Open an issue on [GitHub](https://github.com/Ran-n/koreader-manga-next/issues) containing:
+Open an issue on [GitHub](https://github.com/Ran-n/koreader-jellyfin-reader/issues) containing:
 
 - A clear, specific title
-- Steps to reproduce the problem, from opening the chapter to what went wrong
+- Steps to reproduce the problem, from what you tapped to what went wrong
 - Expected behavior and actual behavior
-- Your device, your KOReader version and your Jellyfin version
-- The lines mentioning `manga-next` from KOReader's `crash.log`, with addresses and passwords removed
+- Your device, your KOReader version, your Jellyfin version and the Reader plugin's version
+- The lines mentioning `jellyfinreader` from KOReader's `crash.log`, with addresses and passwords removed
 
 Search existing reports first.
 
@@ -58,10 +58,9 @@ Open an issue that describes the problem, your proposed solution, and the altern
 5. Open a pull request against `main`.
 6. Describe why the change is needed and how you verified it (on which device and KOReader version, if you tried it).
 
-Run the tests from the repository root with
-`uv run --no-project --with pytest --with lupa pytest tests -q`. They cover the pure helpers in
-`manga-next/core.lua`, the saved settings, the menu (with stand-ins for KOReader's widgets) and check
-that every Lua file compiles.
+Run the tests from the repository root with `uv run --no-project --with pytest --with lupa pytest tests -q`
+and lint them with `uv run --no-project --with ruff ruff check tests`. KOReader's modules are replaced by
+the stand-ins in `tests/stubs.py`; add one there when a file needs a new module.
 
 Keep each pull request focused on one concern.
 Do not include credentials, server addresses, private configuration, or unrelated generated files.
@@ -70,14 +69,15 @@ Do not include credentials, server addresses, private configuration, or unrelate
 
 ## Code Style
 
-- Logic that needs no KOReader module goes in `manga-next/core.lua`, with a test.
-- Network code that runs in the download subprocess goes in `manga-next/fetch.lua`; it must not touch the UI.
-- Reading the chapter files on the device goes in `manga-next/library.lua`.
-- Saved settings and their checks go in `manga-next/settings.lua`; menu items go in `manga-next/menu.lua`.
+- Logic that needs no KOReader module goes in `core.lua`, with a test.
+- Server calls go in `api.lua`; network work that runs in the subprocess goes in `jobs.lua`; neither touches the UI.
+- What was downloaded and queued lives in `store.lua`; file operations on the device go in `library.lua`.
+- User-facing flows go in `reading.lua`; `main.lua` only wires modules and hooks KOReader events.
 - A new setting needs a default in `core.lua`, a check in `settings.lua`, a menu item and a README row.
-- `2-manga-next.lua` holds the KOReader behaviour and the hooks that wire it up.
-- A function has at most 40 code lines and at most 4 parameters; nesting is at most 3 blocks deep.
-- Every error reaches the reader as a short message or is logged with `logger.warn`; none is swallowed.
+- Items from the server keep Jellyfin's field names (`Id`, `Name`, `Series`); the store uses lower case.
+- A function has at most 40 code lines and at most 4 parameters; nesting is at most 3 blocks deep; files stay under 200 lines.
+- Every error reaches the reader as a short plain message or is logged with `logger.warn`; none is swallowed.
+- Code must run on LuaJIT (Lua 5.1): no `table.unpack`, `goto` or integer division.
 
 ---
 
@@ -108,9 +108,9 @@ Rules:
 Example:
 
 ```text
-[F] Find chapters whose title has no dash
+[F] Keep the place when a streamed page fails
 
-fix: fall back to a number-only search when the exact title finds nothing
+fix: show a placeholder page instead of closing the viewer
 ```
 
 ---

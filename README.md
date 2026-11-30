@@ -1,143 +1,186 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/11/29 20:56:25.758293 )
-[//]: # (+ Revised: 	2026/11/29 21:44:01.492660 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/11/29 20:56:25.758293
++ Revised: 	2026/11/30 16:46:12.505588
+-->
 
 <div align="center">
 
-# koreader-manga-next
+# koreader-jellyfin-reader
 
-### The next chapter is already on your e-reader
+### Your Jellyfin books, comics and manga on your e-reader, streamed or downloaded
 
-A small add-on for [KOReader](https://koreader.rocks) that reads manga from your own
-[Jellyfin](https://jellyfin.org) server one chapter at a time. It keeps the next chapter ready,
-clears the ones you've read, and fetches new releases by itself, so your e-reader never fills up.
+A [KOReader](https://koreader.rocks) plugin for your own [Jellyfin](https://jellyfin.org) server.
+Browse your book libraries, stream a comic page by page or a book without keeping it, or keep the next items
+of a series downloaded so you can read offline. When you finish one, the next one opens, and your
+progress goes back to Jellyfin.
 
-[![Download koreader-manga-next](https://img.shields.io/badge/Download-koreader--manga--next-2f6f5e?style=for-the-badge)](https://github.com/Ran-n/koreader-manga-next/releases/latest)
+[![Download koreader-jellyfin-reader](https://img.shields.io/badge/Download-koreader--jellyfin--reader-2f6f5e?style=for-the-badge)](https://github.com/Ran-n/koreader-jellyfin-reader/releases/latest)
 
-[![GitHub-releases](https://img.shields.io/badge/GitHub-releases-181717?style=flat-square&logo=github)](https://github.com/Ran-n/koreader-manga-next/releases)
-[![GitLab-releases](https://img.shields.io/badge/GitLab-releases-FC6D26?style=flat-square&logo=gitlab)](https://gitlab.com/Ran-n/koreader-manga-next/-/releases)
-[![Codeberg-releases](https://img.shields.io/badge/Codeberg-releases-2185D0?style=flat-square&logo=codeberg)](https://codeberg.org/ran-n/koreader-manga-next/releases)
+[![GitHub-releases](https://img.shields.io/badge/GitHub-releases-181717?style=flat-square&logo=github)](https://github.com/Ran-n/koreader-jellyfin-reader/releases)
+[![GitLab-releases](https://img.shields.io/badge/GitLab-releases-FC6D26?style=flat-square&logo=gitlab)](https://gitlab.com/Ran-n/koreader-jellyfin-reader/-/releases)
+[![Codeberg-releases](https://img.shields.io/badge/Codeberg-releases-2185D0?style=flat-square&logo=codeberg)](https://codeberg.org/ran-n/koreader-jellyfin-reader/releases)
 
-[![Version](https://img.shields.io/github/v/release/Ran-n/koreader-manga-next?style=flat-square)](https://github.com/Ran-n/koreader-manga-next/releases/latest)
+[![Version](https://img.shields.io/github/v/release/Ran-n/koreader-jellyfin-reader?style=flat-square)](https://github.com/Ran-n/koreader-jellyfin-reader/releases/latest)
 [![Runs on KOReader](https://img.shields.io/badge/runs%20on-KOReader-555?style=flat-square)](https://koreader.rocks)
+[![Needs: Jellyfin Reader plugin](https://img.shields.io/badge/needs-Jellyfin%20Reader%20plugin-6b4fbb?style=flat-square)](https://github.com/Ran-n/jellyfin-plugin-reader)
 [![Status: early](https://img.shields.io/badge/status-early-orange?style=flat-square)](CHANGELOG.md)
 [![License: PBL v2.0](https://img.shields.io/badge/license-PBL%20v2.0-blue?style=flat-square)](LICENSE)
 
-[Why](#why-koreader-manga-next) · [How it works](#a-reading-session) · [Install](#install) ·
+[Why](#why-koreader-jellyfin-reader) · [How it works](#a-reading-session) · [Install](#install) ·
 [Getting started](#getting-started) · [Settings](#settings) · [Privacy](#privacy-and-your-data) ·
 [Questions](#questions) · [Tests](#run-the-tests)
 
 </div>
 
 > [!NOTE]
-> Early version. The chapter lookup and download have been tested against a real Jellyfin server,
-> and the pure logic has unit tests; the behaviour inside KOReader (opening, cleaning up, checking
-> for new chapters) has not been tried on a device yet. See the [changelog](CHANGELOG.md).
+> Early version. The server side has been tested against a real Jellyfin, and the plugin's logic
+> and flows have unit tests with stand-ins for KOReader; it has not been tried on a device yet.
+> See the [changelog](CHANGELOG.md).
 
 ---
 
-## Why koreader-manga-next?
+## Why koreader-jellyfin-reader?
 
-A long manga runs to a thousand chapters or more, far more than an e-reader should hold, and
-KOReader's catalogue sync can't tell a chapter from a book: it would fill the device with whatever
-was added last. This add-on keeps manga on demand instead.
+KOReader's OPDS catalogue downloads whole files and knows nothing about series: it can't tell
+chapter 101 from a novel, can't open "the next one" and never tells Jellyfin what you read. This
+plugin talks to Jellyfin's **Reader** plugin instead, which knows your libraries, series and
+reading order.
 
-- **Always the next chapter.** Open chapter 100 and chapter 101 downloads in the background.
-- **Space stays free.** Chapters older than the one before the chapter you open are deleted.
-- **New releases arrive on their own.** When you've caught up, the add-on looks for the next chapter
-  whenever the device wakes or connects to Wi-Fi, and downloads it as soon as your server has it.
-- **One tap to keep reading.** At the end of a chapter, **Open next file** opens the next one,
-  fetching it first if needed.
-- **Only your server.** It talks to the Jellyfin catalogue you already use in KOReader, with the same
-  address and login. Nothing else is contacted.
+- **Stream or download, like a video app.** Comics and manga (CBZ) can be streamed page by page,
+  nothing stored. Books stream too: opened where you left off and deleted when you close them.
+  Anything can be downloaded to read offline.
+- **Always the next one.** Open an item of a series and the next one downloads in the background;
+  **Open next file** at the end opens it, fetching it first if needed. Streaming moves on by itself
+  when you turn past the last page.
+- **Space stays free.** Read items of a series beyond the last one are deleted, and so is what was
+  fetched ahead of a place you jumped away from (only files this plugin downloaded; never your
+  other books).
+- **New releases arrive on their own.** When you've caught up, the plugin checks when the device
+  wakes or connects to Wi-Fi, and downloads the next item once your server has it.
+- **Progress in Jellyfin.** Finished items are marked read in Jellyfin, and the browser shows how far
+  you got. Progress made offline is sent later. A downloaded item opens where another device left it
+  (a second or two after it opens, unless you've turned a page by then).
+- **Books, comics and manga alike.** EPUB, PDF, MOBI, CBZ and the rest open in KOReader as usual.
 
 ---
 
 ## A reading session
 
-1. You open KOReader's catalogue, search for `0100` and download *One Piece - Chapter 0100*.
-   The add-on saves it in your KOReader home folder, next to your books.
-2. You open it. A few seconds later chapter 101 is there too; you keep reading.
-3. At the end, KOReader asks what to do; you tap **Open next file** and chapter 101 opens.
-   Chapter 102 starts downloading, and chapter 99 is deleted.
-4. Weeks later you've read everything. When chapter 1201 comes out and your server has it, the next
-   time the e-reader wakes with Wi-Fi it downloads the chapter and shows
-   "One Piece: chapter 1201 is on the Kindle."
+1. **Tools › Jellyfin reader › Browse Jellyfin › Manga › One Piece** lists every chapter in reading
+   order, with what's on the device and how far you got.
+2. You tap the search button (top left), type `100`, and chapter 100's buttons appear. You choose
+   **Stream**: pages appear one by one, the next one already fetched while you read. Swiping past
+   the last page marks it read in Jellyfin and streams chapter 101. Closing the stream brings you
+   back to the same page of the chapter list.
+3. Before a trip you choose **Download and open** on chapter 150 instead. Chapter 151 downloads in
+   the background, so it's there on the plane; **Open next file** opens it.
+4. Weeks later chapter 1201 comes out. Next time the e-reader wakes with Wi-Fi it's downloaded.
+5. In **Libros** you tap a novel and **Download and open**; it opens like any book.
 
 ---
 
 ## Install
 
-You need KOReader on your e-reader, a Jellyfin server with the official
-[OPDS plugin](https://github.com/jellyfin/jellyfin-plugin-opds), and your manga in a Jellyfin
-**Books** library, one file per chapter, named `<Series> - Chapter NNNN.cbz`
-(for example `One Piece - Chapter 0101.cbz`).
+You need KOReader on your e-reader and a Jellyfin server (10.11) with the
+[Reader plugin](https://github.com/Ran-n/jellyfin-plugin-reader) and your books, comics or manga in
+Jellyfin **Books** libraries. Series come from the files' metadata (ComicInfo `Series` and `Number`
+for comics, Calibre `series` and `series_index` for EPUB).
 
-1. Download `koreader-manga-next-<version>.zip` from the
-   [latest release](https://github.com/Ran-n/koreader-manga-next/releases/latest) and unpack it.
+1. Download `koreader-jellyfin-reader-<version>.zip` from the
+   [latest release](https://github.com/Ran-n/koreader-jellyfin-reader/releases/latest) and unpack it.
 2. Connect the e-reader to your computer and close KOReader.
-3. Copy `2-manga-next.lua` and the `manga-next` folder into `koreader/patches/` on the e-reader
-   (create the `patches` folder if it isn't there).
-4. Start KOReader. User patches load at start-up.
+3. Copy the `jellyfinreader.koplugin` folder into `koreader/plugins/` on the e-reader.
+4. Start KOReader.
 
-To remove it, delete those two items from `koreader/patches/`.
+If you used an earlier version (0.2 or older, a user patch), remove `2-manga-next.lua` and the
+`manga-next` folder from `koreader/patches/`: this plugin replaces them, and takes over their settings.
+Chapters it downloaded are picked up again when you open them from the browser, without
+downloading them twice.
 
 ---
 
 ## Getting started
 
-1. In KOReader, add your Jellyfin catalogue if you haven't yet: **OPDS catalog › Add catalog**,
-   URL `http://<your-server>:8096/opds/Books/RecentlyAdded`, with your Jellyfin user and password.
-2. Open the catalogue, search for the chapter you want to start at (`0100` works) and download it.
-3. Open it and keep reading; the next chapter follows.
-4. Optional: if you also sync books from the same catalogue, limit the file types that Sync downloads
-   (in the OPDS catalogue's sync settings) to your book formats, for example `epub, azw3, mobi, pdf`,
-   so Sync leaves chapters to this add-on.
+1. In KOReader, add your Jellyfin as an OPDS catalogue if you haven't yet: **Search › OPDS catalog ›
+   +**, URL `http://<your-server>:8096/opds`, with your Jellyfin user and password. The plugin uses
+   this address and login: the first catalogue with a login whose address has `/opds`, or the one
+   you pick in **Tools › Jellyfin reader › Server**.
+2. Open **Tools › Jellyfin reader › Browse Jellyfin**.
+3. Pick a library, a series and an item; choose **Stream**, **Download and open** or **Download**.
+   The search button (top left) finds a name, or a number such as `100` (chapter 0100, not 1000),
+   in the list on screen; one match opens straight away.
 
 ---
 
 ## Settings
 
-Change them on the e-reader in **Tools → Manga next** (in the file browser or while reading).
-Each change applies at once and is kept in KOReader's settings, so updating the add-on doesn't
-reset it. **Reset to defaults** goes back to the values below, which are at the top of
-`manga-next/core.lua`.
+On the e-reader in **Tools › Jellyfin reader**. Each change applies at once and is kept in
+KOReader's settings. **Reset to defaults** goes back to the values below (top of `core.lua`).
 
 | Menu item | Setting | Default | What it does |
 | --- | --- | --- | --- |
-| Fetch chapters automatically | `enabled` | on | Off: nothing is downloaded or deleted, and **Open next file** works as usual |
-| Catalogue | `catalog_title` | first Jellyfin one | Which KOReader catalogue's address and login to use |
-| Chapters kept ready | `ahead` | `1` | Chapters kept ready after the one you're reading, 1–10 (more helps when you read offline) |
-| Read chapters kept | `keep_behind` | `1` | Read chapters kept before the one you're reading, 0–10 |
-| Check for new chapters every | `check_interval` | 30 min | Time between checks for new chapters, 5 min to 24 h |
-| Chapter folder | `manga_dir` | home folder | Folder that holds the chapters |
-| One folder per series | `series_folders` | off | On: each series gets its own subfolder of the chapter folder |
+| Fetch and tidy automatically | `enabled` | on | Off: nothing is downloaded, deleted or checked in the background |
+| Server | `catalog_title` | first Jellyfin catalogue | Which KOReader catalogue's address and login to use |
+| Kept ready after the one being read | `ahead` | `1` | Items of a series downloaded ahead, 0–10 (0: only when you ask) |
+| Read ones kept | `keep_behind` | `1` | Read items of a series kept on the device, 0–10 |
+| Check for new ones every | `check_interval` | 30 min | Time between checks for new items, 5 min to 24 h |
+| Show covers when browsing | `show_covers` | on | Covers beside libraries, series and items; off: plain lists, more per page |
+| Sync reading progress with Jellyfin | `report_progress` | on | Marks finished items read, keeps your place, and opens downloaded items where another device left them |
+| Download folder | `folder` | home folder | Where downloads go |
+| One folder per series | `series_folders` | off | On: each series gets its own subfolder |
 
-**Check for new chapters now** looks for new chapters straight away. Changing the folder settings
-doesn't move chapters you already have.
+**Check for new ones now** checks straight away.
 
 ---
 
 ## Privacy and your data
 
-- **Only your server.** The add-on contacts the Jellyfin address of your KOReader catalogue and
+- **Only your server.** The plugin contacts the Jellyfin address of your KOReader catalogue and
   nothing else. No account, no telemetry.
-- **Your login stays where it is.** It reads the catalogue's address, user and password from
-  KOReader's own `opds.lua`; it stores no copy.
-- **Plain HTTP is plain.** If your catalogue address is `http://`, the login and the chapters cross
-  the network unencrypted, as they already do for KOReader's catalogue.
+- **Your login stays where it is.** It reads the address, user and password from KOReader's own
+  `opds.lua`; it stores no copy.
+- **What it keeps:** `koreader/settings/jellyfinreader.lua` lists the files it downloaded and any
+  progress waiting to be sent.
+- **Plain HTTP is plain.** With an `http://` address the login, pages and files cross the network
+  unencrypted, as they already do for KOReader's catalogue.
 
 > [!WARNING]
-> Chapters older than `keep_behind` before the one you open are **deleted from the e-reader**,
-> together with KOReader's notes and highlights for them. They stay on your server and can be
-> downloaded again. Only files named `<Series> - Chapter NNNN.cbz` in the chapter folder are ever
-> deleted; books and other files in your home folder are never touched.
+> Read items of a series beyond **Read ones kept** are **deleted from the e-reader**, together with
+> KOReader's notes and highlights for them. So are unopened items fetched ahead of a place you left
+> (reading chapter 1, then jumping to 1000, deletes the chapter 2 fetched ahead of 1). They stay on your server. Only files this plugin
+> downloaded are ever deleted, and books without a series never are.
 
 ---
 
 ## Questions
+
+<details><summary><b>Do I need the server plugin?</b></summary>
+
+Yes. Jellyfin alone has no reading order, no "next item", no page streaming and no way to report
+progress for books; the [Reader plugin](https://github.com/Ran-n/jellyfin-plugin-reader) adds them.
+</details>
+
+<details><summary><b>Can I stream EPUB or PDF?</b></summary>
+
+Yes, though not page by page: KOReader lays a book out from the whole file. **Stream** downloads it
+to a scratch folder (`koreader/jellyfinreader-stream`), opens it where Jellyfin says you were, and
+deletes it when you close it, after sending your progress. KOReader's own record of the book
+(position, highlights) is kept, so streaming it again resumes exactly. A book already on the device
+offers **Open** instead. CBR (RAR) comics stream the same way.
+</details>
+
+<details><summary><b>What does streaming lack?</b></summary>
+
+Streamed pages are shown in KOReader's image viewer: zoom and pan work, but there are no
+highlights, bookmarks or reading modes. Download the item for the full reader.
+</details>
+
+<details><summary><b>Does it work away from home?</b></summary>
+
+Yes, if your Jellyfin is reachable from outside and the catalogue address is the outside one.
+Downloaded items work with no network at all.
+</details>
 
 <details><summary><b>Is it free?</b></summary>
 
@@ -145,84 +188,31 @@ Yes for personal and non-commercial use. Commercial use shares revenue with the 
 [license](LICENSE).
 </details>
 
-<details><summary><b>Do I need an account or a key?</b></summary>
-
-No. It uses the Jellyfin login you already gave KOReader's catalogue.
-</details>
-
-<details><summary><b>Which devices does it work on?</b></summary>
-
-Any device that runs KOReader with user patches. It was written on a Kindle; chapters go into your
-KOReader home folder on any device.
-</details>
-
-<details><summary><b>Does it replace KOReader's catalogue Sync?</b></summary>
-
-For manga, yes. Sync downloads whatever was added last and can't tell chapters from books; keep
-Sync for books by limiting its file types (see [Getting started](#getting-started)).
-</details>
-
-<details><summary><b>Why can't it find a chapter?</b></summary>
-
-It searches the catalogue for the exact title `<Series> - Chapter NNNN`. Check that Jellyfin shows
-the chapter with that name (if Jellyfin takes the name from the file's built-in info, that title
-must match too), and that your server has that chapter at all.
-</details>
-
-<details><summary><b>How do I update it?</b></summary>
-
-Replace the two items in `koreader/patches/` with the new ones, with KOReader closed.
-</details>
-
-<details><summary><b>How do I report a problem?</b></summary>
-
-See [Reporting Bugs](CONTRIBUTING.md#reporting-bugs) and open an issue on
-[GitHub](https://github.com/Ran-n/koreader-manga-next/issues),
-[GitLab](https://gitlab.com/Ran-n/koreader-manga-next/-/issues) or
-[Codeberg](https://codeberg.org/ran-n/koreader-manga-next/issues).
-</details>
-
 ---
 
 ## Run the tests
 
-The pure logic is tested off the device with [uv](https://docs.astral.sh/uv/) and
-[lupa](https://github.com/scoder/lupa) (Lua in Python):
-
-```sh
-git clone https://github.com/Ran-n/koreader-manga-next.git
-cd koreader-manga-next
+```
 uv run --no-project --with pytest --with lupa pytest tests -q
 ```
 
----
+They load the plugin's Lua files in Lua through [lupa](https://github.com/scoder/lupa), with
+stand-ins for KOReader's modules. Lint the tests with `uv run --no-project --with ruff ruff check tests`.
 
-## Contributing
+## Files
 
-Contributions are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Contributors are recorded
-in [CONTRIBUTORS](CONTRIBUTORS), which is also the license's revenue-share record.
-
----
-
-## Technical details
-
-| Document | What's in it |
+| File | What it holds |
 | --- | --- |
-| [`2-manga-next.lua`](2-manga-next.lua) | The patch KOReader loads: behaviour and hooks |
-| [`manga-next/core.lua`](manga-next/core.lua) | Default settings and pure helpers (names, search, what to keep) |
-| [`manga-next/fetch.lua`](manga-next/fetch.lua) | Catalogue search and downloads, run in a subprocess |
-| [`manga-next/library.lua`](manga-next/library.lua) | The chapter files on the e-reader, grouped by series |
-| [`manga-next/settings.lua`](manga-next/settings.lua) | Saved settings: defaults, checks and reset |
-| [`manga-next/menu.lua`](manga-next/menu.lua) | The Tools → Manga next menu |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | How to report problems and submit changes |
-| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
-| [CONTRIBUTORS](CONTRIBUTORS) | Who owns and shares in the project |
-
-**Built with:** Lua on KOReader's user-patch mechanism; tests in Python with pytest and lupa.
-
----
+| `jellyfinreader.koplugin/main.lua` | Wiring and KOReader hooks (menu, reader events, Open next file) |
+| `jellyfinreader.koplugin/jellyfinreader/` | The modules below, kept in a subfolder so their names never clash with other plugins' modules |
+| `reading.lua`, `bookstream.lua`, `follow.lua` | The flows: stream, download, next item, progress, checks; books read without keeping them; going to where another device left a book |
+| `api.lua`, `http.lua` | The Reader API client and the HTTP request |
+| `jobs.lua`, `background.lua` | Network work and the subprocess that runs it |
+| `store.lua`, `library.lua`, `retention.lua` | What was downloaded, tidying (which items go), queued progress |
+| `browser.lua`, `listview.lua`, `covermenu.lua`, `cover.lua` | Library browser; its list, levels and search box; its cover list; fetching and drawing a cover |
+| `streamer.lua`, `menu.lua` | Page streaming; settings menu |
+| `core.lua`, `settings.lua` | Defaults and pure helpers; saved settings |
 
 ## License
 
-[PayBack License (PBL) v2.0](LICENSE): free for personal and non-commercial use; commercial use
-shares revenue with the contributors.
+[PayBack License (PBL) v2.0](LICENSE). Ownership and revenue shares: [CONTRIBUTORS](CONTRIBUTORS).

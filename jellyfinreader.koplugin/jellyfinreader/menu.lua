@@ -1,21 +1,21 @@
--- ------------------------------------------------------------------------------
---+ Authors: 	Ran# <ran.hash@proton.me>
---+ Created: 	2026/11/29 21:40:36.219673
---+ Revised: 	2026/11/29 21:40:36.219673
--- ------------------------------------------------------------------------------
+--[[
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/11/30 08:14:56.084737
++ Revised: 	2026/11/30 16:13:12.560028
+]]
 
 --[[--
-manga-next menu: Tools > Manga next, where the reader sets how the patch behaves.
+Jellyfin reader menu: Tools > Jellyfin reader, with the browser and the settings.
 Every change is saved through settings.lua and applies at once.
-Usage: local Menu = dofile(".../menu.lua")(core, Settings, { checkNow = fn, catalogTitles = fn })
-  Menu.item() returns a fresh main-menu entry (KOReader's menu sorter changes the one it gets).
+Usage: local Menu = dofile(".../menu.lua")(core, Settings)
+  Menu.item(actions) returns a fresh main-menu entry; actions = { browse(), checkNow(), catalogTitles() }.
 --]]--
 
 local DownloadMgr = require("ui/downloadmgr")
 local SpinWidget = require("ui/widget/spinwidget")
 local UIManager = require("ui/uimanager")
 
-return function(M, Settings, actions)
+return function(M, Settings)
     local CONFIG = M.CONFIG
     local Menu = {}
 
@@ -23,10 +23,10 @@ return function(M, Settings, actions)
         if touchmenu then touchmenu:updateItems() end
     end
 
-    local function toggle(key, text, help)
+    local function toggle(key, text, help, separator)
         return {
             text = text,
-            separator = key == "series_folders",
+            separator = separator,
             help_text = help,
             checked_func = function() return CONFIG[key] end,
             callback = function() Settings.set(key, not CONFIG[key]) end,
@@ -63,7 +63,7 @@ return function(M, Settings, actions)
         return { text = text, radio = true, checked_func = checked, callback = choose }
     end
 
-    local function catalogItems()
+    local function catalogItems(actions)
         local items = {
             radio("First Jellyfin catalogue", function() return Settings.isDefault("catalog_title") end,
                 function() Settings.set("catalog_title", nil) end),
@@ -77,21 +77,21 @@ return function(M, Settings, actions)
 
     local function folderItems()
         return {
-            radio("KOReader home folder", function() return Settings.isDefault("manga_dir") end,
-                function() Settings.set("manga_dir", nil) end),
+            radio("KOReader home folder", function() return Settings.isDefault("folder") end,
+                function() Settings.set("folder", nil) end),
             {
                 text_func = function()
-                    return Settings.isDefault("manga_dir") and "Choose a folder…" or ("Folder: " .. CONFIG.manga_dir)
+                    return Settings.isDefault("folder") and "Choose a folder…" or ("Folder: " .. CONFIG.folder)
                 end,
-                checked_func = function() return not Settings.isDefault("manga_dir") end,
+                checked_func = function() return not Settings.isDefault("folder") end,
                 keep_menu_open = true,
                 callback = function(touchmenu)
                     DownloadMgr:new{
                         onConfirm = function(path)
-                            Settings.set("manga_dir", path)
+                            Settings.set("folder", path)
                             refresh(touchmenu)
                         end,
-                    }:chooseDir(CONFIG.manga_dir)
+                    }:chooseDir(CONFIG.folder)
                 end,
             },
         }
@@ -101,23 +101,36 @@ return function(M, Settings, actions)
         return { text_func = text_func, sub_item_table_func = items_func, help_text = help }
     end
 
-    function Menu.item()
+    function Menu.item(actions)
         return {
-            text = "Manga next",
+            text = "Jellyfin reader",
             sorting_hint = "tools",
             sub_item_table = {
-                toggle("enabled", "Fetch chapters automatically",
-                    "Off: nothing is downloaded or deleted, and Open next file works as usual."),
-                submenu(function() return "Catalogue: " .. (CONFIG.catalog_title or "first Jellyfin one") end,
-                    catalogItems, "The OPDS catalogue whose address and login are used."),
-                spin("ahead", "Chapters kept ready", "", 1),
-                spin("keep_behind", "Read chapters kept", "", 1),
-                spin("check_interval", "Check for new chapters every", "min", 60),
-                submenu(function() return "Chapter folder: " .. CONFIG.manga_dir end, folderItems,
-                    "Chapters already downloaded stay where they are."),
-                toggle("series_folders", "One folder per series", "Chapters already downloaded stay where they are."),
                 {
-                    text = "Check for new chapters now",
+                    text = "Browse Jellyfin",
+                    callback = function() actions.browse() end,
+                    separator = true,
+                },
+                toggle("enabled", "Fetch and tidy automatically",
+                    "Off: nothing is downloaded, deleted or reported in the background, "
+                        .. "and Open next file works as usual."),
+                submenu(function() return "Server: " .. (CONFIG.catalog_title or "first Jellyfin catalogue") end,
+                    function() return catalogItems(actions) end,
+                    "The OPDS catalogue (Search > OPDS catalog) whose Jellyfin address and login are used."),
+                spin("ahead", "Kept ready after the one being read", "", 1),
+                spin("keep_behind", "Read ones kept", "", 1),
+                spin("check_interval", "Check for new ones every", "min", 60),
+                toggle("show_covers", "Show covers when browsing",
+                    "Off: plain lists, more per page and quicker over a slow connection."),
+                toggle("report_progress", "Sync reading progress with Jellyfin",
+                    "Jellyfin then shows what you read, other devices continue where you left off, and a "
+                        .. "downloaded item opens where another device left it."),
+                submenu(function() return "Download folder: " .. CONFIG.folder end, folderItems,
+                    "Items already downloaded stay where they are."),
+                toggle("series_folders", "One folder per series",
+                    "Items already downloaded stay where they are.", true),
+                {
+                    text = "Check for new ones now",
                     callback = function() actions.checkNow() end,
                 },
                 {
@@ -130,18 +143,6 @@ return function(M, Settings, actions)
                 },
             },
         }
-    end
-
-    -- Adds the entry to the Tools menu of the file browser and of the reader.
-    function Menu.install()
-        local menus = { (require("apps/reader/modules/readermenu")), (require("apps/filemanager/filemanagermenu")) }
-        for _, MenuClass in ipairs(menus) do
-            local original = MenuClass.setUpdateItemTable
-            MenuClass.setUpdateItemTable = function(self, ...)
-                self.menu_items.manga_next = Menu.item()
-                return original(self, ...)
-            end
-        end
     end
 
     return Menu

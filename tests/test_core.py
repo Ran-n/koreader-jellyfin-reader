@@ -1,119 +1,217 @@
 #!/usr/bin/env python3
 """
+Tests for core.lua: server choice, names and paths, progress and which downloads to keep.
+
 Authors: Ran# <ran.hash@proton.me>
-Created: 2026/11/29 21:30:20.679034
-Revised: 2026/11/29 21:43:16.981248
-"""
-
-"""Tests for manga-next/core.lua: chapter names, folders, what to keep and fetch, and result lines.
-
-Run from the repository root: uv run --no-project --with pytest --with lupa pytest tests -q
+Created: 2026/11/30 08:15:09.064341
+Revised: 2026/11/30 16:13:12.634667
 """
 
 import pytest
-from conftest import REPO
-
-SYNTAX_CHECKED = [
-    "2-manga-next.lua",
-    "manga-next/core.lua",
-    "manga-next/fetch.lua",
-    "manga-next/library.lua",
-    "manga-next/settings.lua",
-    "manga-next/menu.lua",
-]
+from conftest import PLUGIN
 
 
-def chapters(lua, spec):
-    """spec: {n: opened} -> Lua table { [n] = { path, opened } }."""
-    table = lua.table()
-    for n, opened in spec.items():
-        table[n] = lua.table_from({"path": f"/c/{n}.cbz", "opened": opened})
-    return table
+def servers(lua, *entries):
+    return lua.table_from([lua.table_from(e) for e in entries])
+
+
+GUTENBERG = {
+    "title": "Project Gutenberg",
+    "url": "https://m.gutenberg.org/ebooks.opds/?format=opds",
+}
+HOME = {
+    "title": "Home",
+    "url": "http://books.example.org/opds/Books/RecentlyAdded",
+    "username": "u",
+    "password": "p",
+}
+OTHER = {
+    "title": "Other",
+    "url": "https://other.example.org:8920/jf/opds",
+    "username": "x",
+    "password": "y",
+}
+
+
+def test_every_module_parses(lua):
+    check = lua.eval("function(p) local _, err = loadfile(p); return err end")
+    for path in sorted([*PLUGIN.glob("*.lua"), *PLUGIN.parent.glob("*.lua")]):
+        assert check(str(path).replace("\\", "/")) is None, path.name
 
 
 @pytest.mark.parametrize(
-    ("name", "series", "number"),
+    ("url", "base"),
     [
-        ("One Piece - Chapter 0100.cbz", "One Piece", 100),
-        ("One Piece - One Piece - Chapter 0101.cbz", "One Piece", 101),
-        ("Eiichiro Oda - One Piece - Chapter 1200.CBZ", "One Piece", 1200),
-        ("Spy x Family - Chapter 0007.cbz", "Spy x Family", 7),
+        (
+            "http://books.example.org/opds/Books/RecentlyAdded",
+            "http://books.example.org",
+        ),
+        ("https://other.example.org:8920/jf/opds", "https://other.example.org:8920/jf"),
+        ("http://example.org/feed.xml", None),
     ],
 )
-def test_parse_chapter_name(core, name, series, number):
-    assert core.parseChapterName(name) == (series, number)
+def test_server_base(core, url, base):
+    assert core.serverBase(url) == base
 
 
-@pytest.mark.parametrize("name", ["Spare.epub", "One Piece Chapter 0100.cbz", "Chapter 5.cbz", "x - Chapter 1.pdf"])
-def test_parse_chapter_name_rejects_other_files(core, name):
-    assert core.parseChapterName(name) is None
+def test_pick_server_takes_the_first_jellyfin_or_the_named_one(lua, core):
+    picked = core.pickServer(servers(lua, GUTENBERG, HOME, OTHER), None)
+    assert (picked.base, picked.user, picked.password, picked.title) == (
+        "http://books.example.org",
+        "u",
+        "p",
+        "Home",
+    )
+    assert core.pickServer(servers(lua, HOME, OTHER), "Other").base == "https://other.example.org:8920/jf"
+    assert core.pickServer(servers(lua, HOME), "Missing") is None
+    assert core.pickServer(None, None) is None
 
 
-def test_chapter_file_name_round_trips(core):
-    name = core.chapterFileName("One Piece", 101)
-    assert name == "One Piece - Chapter 0101.cbz"
-    assert core.parseChapterName(name) == ("One Piece", 101)
+GALLICA = {"title": "Gallica (French)", "url": "https://gallica.bnf.fr/opds"}
 
 
-@pytest.fixture
-def books_dir(core):
-    core.CONFIG.manga_dir = "/mnt/us/books"
-    yield core
-    core.CONFIG.manga_dir = None
+def test_pick_server_skips_public_catalogues_without_a_login(lua, core):
+    picked = core.pickServer(servers(lua, GALLICA, HOME), None)
+    assert picked.base == "http://books.example.org"
+    assert core.pickServer(servers(lua, GALLICA), None).base == "https://gallica.bnf.fr"
+    assert core.pickServer(servers(lua, GALLICA, HOME), "Gallica (French)").base == "https://gallica.bnf.fr"
+
+
+@pytest.mark.parametrize(
+    ("name", "letter"),
+    [
+        ("one piece", "O"),
+        ("  [Extra] x", "E"),
+        ("\u00c1lvaro", "\u00c1"),
+        ("\u00e9t\u00e9", "\u00e9"),
+        ("...", "?"),
+        ("", "?"),
+        (None, "?"),
+    ],
+)
+def test_initial(core, name, letter):
+    assert core.initial(name) == letter
+
+
+def test_cover_url(core):
+    assert core.coverUrl("http://jf.example", "a1", 80, 120) == (
+        "http://jf.example/Items/a1/Images/Primary?fillWidth=80&fillHeight=120&quality=80&format=Jpg"
+    )
+
+
+def test_catalog_titles(lua, core, as_list):
+    assert as_list(core.catalogTitles(servers(lua, GUTENBERG, HOME, OTHER))) == [
+        "Home",
+        "Other",
+    ]
+    assert as_list(core.catalogTitles(None)) == []
+
+
+def test_strip_bom(lua, core):
+    assert core.stripBom(lua.eval('"\\239\\187\\191<feed/>"')) == "<feed/>"
+    assert core.stripBom("<feed/>") == "<feed/>"
+    assert core.stripBom(None) is None
+
+
+def test_resolve_folder(core):
+    assert core.resolveFolder("/mnt/us/manga/", "/mnt/us/books", "/mnt/us") == "/mnt/us/manga"
+    assert core.resolveFolder(None, "/mnt/us/books", "/mnt/us") == "/mnt/us/books"
+    assert core.resolveFolder(None, None, "/mnt/us") == "/mnt/us"
+    assert core.resolveFolder(None, None, None) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "safe"),
+    [
+        ("One Piece - Chapter 0101", "One Piece - Chapter 0101"),
+        ('Re:Zero / "Ex"?', "Re_Zero _ _Ex__"),
+        ("  .hidden. ", "hidden"),
+        ("...", "item"),
+    ],
+)
+def test_safe_name(core, name, safe):
+    assert core.safeName(name) == safe
+
+
+def test_safe_name_is_capped(core):
+    assert len(core.safeName("x" * 400)) == 150
+
+
+def test_url_encode(core):
+    assert core.urlEncode("One Piece (Todos)") == "One%20Piece%20%28Todos%29"
+
+
+def test_item_path_flat_and_in_series_folders(lua, core):
+    core.CONFIG.folder = "/mnt/us/books"
+    item = lua.table_from({"Name": "One Piece - Chapter 0101", "Format": "cbz", "Series": "One Piece"})
     core.CONFIG.series_folders = False
-
-
-def test_series_dir_is_the_manga_folder_by_default(books_dir):
-    assert books_dir.seriesDir("One Piece") == "/mnt/us/books"
-
-
-def test_series_dir_with_series_folders_replaces_unsafe_characters(books_dir):
-    books_dir.CONFIG.series_folders = True
-    assert books_dir.seriesDir('Re:Zero / "Part" 2?') == "/mnt/us/books/Re_Zero _ _Part_ 2_"
+    assert core.itemPath(item) == "/mnt/us/books/One Piece - Chapter 0101.cbz"
+    core.CONFIG.series_folders = True
+    assert core.itemPath(item) == "/mnt/us/books/One Piece/One Piece - Chapter 0101.cbz"
+    book = lua.table_from({"Name": "Dune", "Format": "epub"})
+    assert core.itemPath(book) == "/mnt/us/books/Dune.epub"
 
 
 @pytest.mark.parametrize(
-    ("configured", "home", "device", "expected"),
+    ("page", "count", "percent"),
     [
-        (None, "/mnt/us/books", "/mnt/us/documents", "/mnt/us/books"),
-        ("/mnt/us/manga/", "/mnt/us/books", None, "/mnt/us/manga"),
-        (None, None, "/mnt/onboard", "/mnt/onboard"),
-        (None, "", "/mnt/onboard", "/mnt/onboard"),
-        (None, None, None, None),
+        (1, 20, 0),
+        (20, 20, 100),
+        (10, 19, 50),
+        (1, 1, 100),
+        (None, 10, 0),
+        (3, None, 100),
     ],
 )
-def test_resolve_manga_dir(core, configured, home, device, expected):
-    assert core.resolveMangaDir(configured, home, device) == expected
+def test_percent(core, page, count, percent):
+    assert core.percent(page, count) == percent
 
 
-def test_wanted_lists_missing_chapters_ahead(lua, core, as_list):
-    assert as_list(core.wanted(100, chapters(lua, {100: True, 101: False}), 2)) == [102]
-    assert as_list(core.wanted(100, chapters(lua, {}), 3)) == [101, 102, 103]
-    assert as_list(core.wanted(100, chapters(lua, {101: False, 102: False}), 2)) == []
+def test_only_main_and_meta_sit_in_the_plugin_folder():
+    # KOReader puts every plugin folder on the Lua search path: any other top-level .lua file would
+    # replace a module of the same name in other plugins (covermenu.lua broke Cover browser once).
+    assert sorted(p.name for p in PLUGIN.parent.glob("*.lua")) == ["_meta.lua", "main.lua"]
 
 
-def test_stale_keeps_the_previous_chapter(lua, core, as_list):
-    present = chapters(lua, {97: True, 98: True, 99: True, 100: True, 101: False})
-    assert as_list(core.stale(100, present, 1)) == [97, 98]
-    assert as_list(core.stale(100, chapters(lua, {99: True, 100: True}), 1)) == []
+@pytest.mark.parametrize(
+    ("err", "message"),
+    [
+        (
+            ".../http.lua:41: temporary failure in name resolution",
+            "can't find the server: check the Wi-Fi and the catalogue's address",
+        ),
+        ("timeout", "the server didn't answer in time"),
+        ("connection refused", "the server refused the connection: is Jellyfin running?"),
+        ("network is unreachable", "can't reach the server: check the Wi-Fi"),
+        ("closed", "the connection to the server broke off"),
+        ("something odd", "can't reach the server"),
+        (None, "can't reach the server"),
+    ],
+)
+def test_network_message(core, err, message):
+    assert core.networkMessage(err) == message
 
 
-def test_reading_position(lua, core):
-    assert core.readingPosition(chapters(lua, {100: True, 101: True, 102: False})) == 101
-    assert core.readingPosition(chapters(lua, {100: False, 101: False})) == 100
-    assert core.readingPosition(chapters(lua, {})) is None
+@pytest.mark.parametrize(
+    ("percent", "count", "page"),
+    [(0, 20, 1), (100, 20, 20), (50, 19, 10), (42.5, 201, 86), (70, 1, 1), (70, None, 1), (120, 10, 10)],
+)
+def test_page_at_undoes_percent(core, percent, count, page):
+    assert core.pageAt(percent, count) == page
 
 
-def test_result_lines_round_trip(core):
-    line = core.formatResultLine("err", "One Piece", "server\tanswered\n500")
-    assert line == "err\tOne Piece\tserver answered 500\n"
-    assert core.parseResultLine(line.rstrip("\n")) == ("err", "One Piece", "server answered 500")
-    assert core.parseResultLine("garbage") is None
-
-
-@pytest.mark.parametrize("relative", SYNTAX_CHECKED)
-def test_files_compile(lua, relative):
-    source = (REPO / relative).read_text(encoding="utf-8")
-    compiles = lua.eval("function(s, n) local f, e = load(s, n) return f ~= nil, e end")
-    ok, error = compiles(source, "=" + relative)
-    assert ok, error
+@pytest.mark.parametrize(
+    ("remote", "synced", "page", "target"),
+    [
+        ({"percent": 50}, None, 1, 51),  # never synced here: follow Jellyfin
+        ({"percent": 50}, 10, 11, 51),  # another device moved it
+        ({"percent": 50}, 50, 11, None),  # what this device sent itself
+        ({"percent": 50.2}, 50, 11, None),  # same page as what was sent
+        ({"percent": 50}, None, 51, None),  # already there
+        ({"percent": 0}, None, 1, None),  # never read
+        ({}, None, 1, None),
+        ({"percent": 100, "played": True}, 10, 11, None),  # finished elsewhere: stay
+    ],
+)
+def test_page_to_follow(lua, core, remote, synced, page, target):
+    assert core.pageToFollow(lua.table_from(remote), synced, page, 101) == target
