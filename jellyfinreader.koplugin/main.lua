@@ -1,7 +1,7 @@
 --[[
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/30 08:14:55.925073
-+ Revised: 	2026/11/30 16:38:34.739213
++ Revised: 	2026/11/30 22:15:47.723974
 ]]
 
 --[[--
@@ -14,6 +14,8 @@ Jellyfin reader: books, comics and manga from Jellyfin (with its Reader plugin) 
 - Reading progress goes to Jellyfin (queued while offline); a downloaded item opens where another
   device left it.
 - On start, wake-up and Wi-Fi connect (at most every check_interval) new items are fetched.
+- Once a day it asks GitHub and GitLab for a newer release and installs it when the reader agrees,
+  after checking its signature (update/).
 The server and login come from KOReader's OPDS catalogue for the Jellyfin (Search > OPDS catalog).
 This file wires the modules together and hooks KOReader's events; the flows are in reading.lua.
 --]]--
@@ -36,9 +38,17 @@ end)()
 -- Modules live in a subfolder: KOReader puts every plugin folder on the Lua search path, so a
 -- top-level covermenu.lua (or menu.lua, core.lua...) would replace other plugins' modules.
 local plugin_dir = debug.getinfo(1, "S").source:match("^@(.*/)[^/]*$") .. "jellyfinreader/"
-local function load(name, ...) return dofile(plugin_dir .. name .. ".lua")(...) end
+-- Each module file is read once: an update replaces the files on disk, and until KOReader restarts
+-- the running plugin must not mix new files with the ones it already uses.
+local chunks = {}
+local function chunk(name)
+    chunks[name] = chunks[name] or dofile(plugin_dir .. name .. ".lua")
+    return chunks[name]
+end
+local function load(name, ...) return chunk(name)(...) end
+for _, name in ipairs({ "covermenu", "listview" }) do chunk(name) end -- used later, by the browser
 
-local M = dofile(plugin_dir .. "core.lua")
+local M = chunk("core")
 local Settings = load("settings", M, G_reader_settings, function()
     return G_reader_settings:readSetting("home_dir"), Device.home_dir
 end)
@@ -51,24 +61,27 @@ end
 
 local Api = load("api", M, json, load("http", M))
 local Store = load("store", LuaSettings:open(DataStorage:getSettingsDir() .. "/jellyfinreader.lua"))
-local Library = load("library", M, Store, dofile(plugin_dir .. "retention.lua"))
+local Library = load("library", M, Store, chunk("retention"))
 local Cover = load("cover", M)
 local Browser = load("browser", M,
     function(fetch) return load("covermenu", Cover, fetch) end,
     function(...) return load("listview", ...) end,
     Cover)
 local Menu = load("menu", M, Settings)
+local Background = load("background", Api, load("jobs", M), DataStorage:getSettingsDir() .. "/jellyfinreader-results.lua")
 local Reading = load("reading", M, {
     Store = Store,
     Library = Library,
-    Background = load("background", Api, load("jobs", M),
-        DataStorage:getSettingsDir() .. "/jellyfinreader-results.lua"),
-    Streamer = dofile(plugin_dir .. "streamer.lua"),
+    Background = Background,
+    Streamer = chunk("streamer"),
     opdsServers = opdsServers,
 })
 local safely = Reading.safely
 local BookStream = load("bookstream", M, Reading, DataStorage:getDataDir() .. "/jellyfinreader-stream")
 local Follow = load("follow", M, Store, Reading.notify)
+local Updater = dofile(plugin_dir .. "update/koreader.lua")(plugin_dir, {
+    M = M, Settings = Settings, Background = Background, notify = Reading.notify, json = json,
+})
 
 local function documentPath(ui) return ui and ui.document and ui.document.file end
 
@@ -114,6 +127,7 @@ function JellyfinReader:init()
     if not self.ui.document then safely(BookStream.sweep) end
     self.ui.menu:registerToMainMenu(self)
     UIManager:scheduleIn(15, function() safely(Reading.checkIfDue) end)
+    safely(Updater.start)
 end
 
 function JellyfinReader:browse()
@@ -142,6 +156,8 @@ function JellyfinReader:addToMainMenu(menu_items)
         browse = function() safely(self.browse, self) end,
         checkNow = function() safely(Reading.checkAll, true) end,
         catalogTitles = function() return M.catalogTitles(opdsServers()) end,
+        version = Updater.version,
+        updater = Updater,
     }
 end
 
@@ -174,6 +190,7 @@ local function scheduleCheck()
     UIManager:scheduleIn(5, function()
         safely(Reading.flushProgress)
         safely(Reading.checkIfDue)
+        safely(Updater.checkIfDue)
     end)
 end
 JellyfinReader.onResume = scheduleCheck

@@ -1,7 +1,7 @@
 --[[
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/30 08:14:53.908662
-+ Revised: 	2026/11/30 16:13:12.432662
++ Revised: 	2026/11/30 22:11:33.990037
 ]]
 
 --[[--
@@ -26,6 +26,9 @@ M.CONFIG = {
     check_interval = 30 * 60, -- seconds between checks for new items
     report_progress = true, -- send reading progress to Jellyfin
     show_covers = true, -- covers beside libraries, series and items when browsing
+    check_updates = true, -- ask GitHub and GitLab once a day for a newer release of this plugin
+    last_update_check = nil, -- kept by the updater
+    skipped_version = nil, -- kept by the updater
 }
 
 -- A plain message for a network failure (LuaSocket's error text, maybe with a Lua position in front).

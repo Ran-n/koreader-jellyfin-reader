@@ -1,14 +1,15 @@
 --[[
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/30 08:14:56.084737
-+ Revised: 	2026/11/30 16:13:12.560028
++ Revised: 	2026/11/30 22:11:34.253224
 ]]
 
 --[[--
 Jellyfin reader menu: Tools > Jellyfin reader, with the browser and the settings.
 Every change is saved through settings.lua and applies at once.
 Usage: local Menu = dofile(".../menu.lua")(core, Settings)
-  Menu.item(actions) returns a fresh main-menu entry; actions = { browse(), checkNow(), catalogTitles() }.
+  Menu.item(actions) returns a fresh main-menu entry; actions = { browse(), checkNow(), catalogTitles(),
+  version, updater } (updater: update/updater.lua plus its version and is_release).
 --]]--
 
 local DownloadMgr = require("ui/downloadmgr")
@@ -97,6 +98,44 @@ return function(M, Settings)
         }
     end
 
+    local function info(text) return { text = text, enabled_func = function() return false end } end
+
+    -- Updates: version, status, automatic checks, check now, skipping, install.
+    local function updateItems(updater)
+        local items = { info("Version " .. updater.version), { text_func = updater.statusLine,
+            enabled_func = function() return false end, separator = true } }
+        if not updater.is_release then return items end
+        table.insert(items, toggle("check_updates", "Check for updates automatically",
+            "Once a day, when there is Wi-Fi, the plugin asks GitHub and GitLab for a newer release. Only "
+                .. "the plugin's name and version are sent."))
+        table.insert(items, { text = "Check now", callback = function() updater.check(true) end })
+        table.insert(items, {
+            text_func = function() return "Stop skipping " .. tostring(CONFIG.skipped_version or "") end,
+            enabled_func = function() return CONFIG.skipped_version ~= nil end,
+            callback = function() updater.unskip() end,
+        })
+        table.insert(items, {
+            text_func = function()
+                local offer = updater.offer()
+                return offer and ("Update to " .. offer.version .. " and restart") or "Update and restart"
+            end,
+            enabled_func = function() return updater.offer() ~= nil and not updater.busy() end,
+            callback = function() updater.install() end,
+        })
+        return items
+    end
+
+    local function aboutItems(version)
+        return {
+            info("Jellyfin reader " .. version),
+            info("By Ran#"),
+            info("License: PayBack License (PBL) v2.0"),
+            info("github.com/Ran-n/koreader-jellyfin-reader"),
+            info("gitlab.com/Ran-n/koreader-jellyfin-reader"),
+            info("codeberg.org/ran-n/koreader-jellyfin-reader"),
+        }
+    end
+
     local function submenu(text_func, items_func, help)
         return { text_func = text_func, sub_item_table_func = items_func, help_text = help }
     end
@@ -133,6 +172,8 @@ return function(M, Settings)
                     text = "Check for new ones now",
                     callback = function() actions.checkNow() end,
                 },
+                submenu(function() return "Updates" end, function() return updateItems(actions.updater) end),
+                submenu(function() return "About" end, function() return aboutItems(actions.version) end),
                 {
                     text = "Reset to defaults",
                     keep_menu_open = true,

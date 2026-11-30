@@ -1,14 +1,14 @@
 --[[
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/30 08:14:52.416339
-+ Revised: 	2026/11/30 08:14:52.416339
++ Revised: 	2026/11/30 22:11:32.500532
 ]]
 
 --[[--
 Jellyfin reader background: runs jobs.lua in a subprocess so reading never waits on the network.
 Tasks queue up and run one at a time; on_done(results) runs in KOReader's main process.
 Usage: local Background = dofile(".../background.lua")(Api, Jobs, results_path)
-  Background.run(server, jobs, on_done)
+  Background.run(server, jobs, on_done); Background.runWork(work, on_done) for other work (updates)
 --]]--
 
 local LuaSettings = require("luasettings")
@@ -53,7 +53,7 @@ return function(Api, Jobs, results_path)
         running = true
         os.remove(results_path)
         local pid = ffiUtil.runInSubProcess(function()
-            local results = Jobs.run(Api.new(task.server), task.jobs, env)
+            local results = task.work(env)
             local file = LuaSettings:open(results_path)
             file:saveSetting("results", results)
             file:flush()
@@ -75,7 +75,14 @@ return function(Api, Jobs, results_path)
 
     function Background.run(server, jobs, on_done)
         if #jobs == 0 then return end
-        table.insert(queue, { server = server, jobs = jobs, on_done = on_done })
+        local work = function() return Jobs.run(Api.new(server), jobs, env) end
+        table.insert(queue, { work = work, on_done = on_done })
+        startNext()
+    end
+
+    -- Runs work() in the subprocess; it returns a list of plain tables (results), kept for on_done.
+    function Background.runWork(work, on_done)
+        table.insert(queue, { work = work, on_done = on_done })
         startNext()
     end
 

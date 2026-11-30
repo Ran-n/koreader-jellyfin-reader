@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:26.779511
-+ Revised: 	2026/11/30 16:51:07.716585
++ Revised: 	2026/11/30 22:24:21.972891
 -->
 
 # Changelog
@@ -10,6 +10,21 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-11-30
+
+### Added
+
+- Added the updater: once a day, with Wi-Fi, the plugin asks GitHub and GitLab for a newer release and offers it; it installs it only after checking its minisign signature and BLAKE3 checksum before and after the download, then asks to restart KOReader
+- Added Tools → Jellyfin reader → Updates (version, last check, Check for updates automatically, Check now, Stop skipping, Update and restart) and About (version, author, license, addresses)
+- Added `.minisig` signatures to every release file, with the release keys in the README to check a download by hand
+- Added `tools/build-release.py` and `tools/koreader-jellyfin-reader-sign.py` for building and signing a release, and a Releases section in CONTRIBUTING
+- Added continuous integration on GitHub and GitLab running the tests and the linter, and an end-to-end test on GitHub that runs the plugin in the real KOReader against a fake Jellyfin: browse, download and open, the next chapter fetched ahead, streaming and progress
+
+### Changed
+
+- Changed the plugin to read each of its files once at start, so an installed update never mixes with the running code before KOReader restarts
+- Changed the tests to run with `uv run pytest tests -q`, with their libraries in `pyproject.toml`
 
 ## [0.3.0] - 2026-11-30
 

@@ -1,7 +1,7 @@
 --[[
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/30 08:14:56.371193
-+ Revised: 	2026/11/30 16:46:12.458341
++ Revised: 	2026/11/30 22:11:34.393244
 ]]
 
 --[[--
@@ -32,6 +32,14 @@ local function inLimits(key, value)
     return type(value) == "number" and value == math.floor(value) and value >= limits.min and value <= limits.max
 end
 
+local function isTime(_, value) return type(value) == "number" and value >= 0 and value == math.floor(value) end
+local function isVersion(_, value)
+    return type(value) == "string" and #value <= 32 and value:match("^%d+%.%d+%.%d+[%w%.%-%+]*$") ~= nil
+end
+
+-- Saved with the settings but not settings: Reset to defaults keeps them.
+local STATE = { "last_update_check", "skipped_version" }
+
 local VALID = {
     enabled = isBoolean,
     series_folders = isBoolean,
@@ -42,6 +50,9 @@ local VALID = {
     ahead = inLimits,
     keep_behind = inLimits,
     check_interval = inLimits,
+    check_updates = isBoolean,
+    last_update_check = isTime, -- when the last update check succeeded
+    skipped_version = isVersion, -- a release the reader chose to skip
 }
 
 return function(M, store, homeDirs)
@@ -89,8 +100,12 @@ return function(M, store, homeDirs)
         return Settings.saved()[key] == nil
     end
 
+    -- Back to the defaults; what the updater keeps (STATE) isn't a setting and stays.
     function Settings.reset()
+        local kept = {}
+        for _, key in ipairs(STATE) do kept[key] = Settings.saved()[key] end
         store:delSetting(SETTINGS_KEY)
+        if next(kept) then store:saveSetting(SETTINGS_KEY, kept) end
         return Settings.load()
     end
 

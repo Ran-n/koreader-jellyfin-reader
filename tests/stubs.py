@@ -7,7 +7,7 @@ They record what was shown, opened, deleted and scheduled in the global table `s
 
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/30 08:15:08.601708
-Revised: 2026/11/30 15:05:43.810432
+Revised: 2026/11/30 22:11:37.303281
 """
 
 KOREADER_STUBS = """
@@ -33,10 +33,16 @@ preload("ui/uimanager", {
     nextTick = function(_, fn) fn() end,
     scheduleIn = function(_, _, fn) seen.scheduled = fn end,
     forceRePaint = function() end,
+    askForRestart = function(_, text) seen.restart = text end,
 })
 preload("ui/widget/infomessage", class("info"))
 preload("ui/network/manager", { isOnline = function() return online end })
-preload("logger", { warn = function(...) seen.warned = table.concat({ ... }, " ") end, dbg = function() end })
+preload("logger", {
+    warn = function(...) seen.warned = table.concat({ ... }, " ") end,
+    err = function(...) seen.logged_error = table.concat({ ... }, " ") end,
+    info = function() end,
+    dbg = function() end,
+})
 preload("apps/filemanager/filemanagerutil", {
     openFile = function(ui, path) table.insert(seen.opened, path) end,
 })

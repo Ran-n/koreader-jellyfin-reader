@@ -4,7 +4,7 @@ Tests for settings.lua: defaults, saved values, validation and the folder fallba
 
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/30 08:15:09.801338
-Revised: 2026/11/30 16:46:12.481458
+Revised: 2026/11/30 22:11:37.851681
 """
 
 import pytest
@@ -94,3 +94,31 @@ def test_new_settings_win_over_the_old_patch_ones(lua, load, core, settings_file
     homes = lua.eval('function() return "/mnt/us/books", "/mnt/us" end')
     load("settings")(core, settings_file, homes).load()
     assert core.CONFIG.ahead == 2 and settings_file.data.manga_next is None
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("skipped_version", "latest"),
+        ("skipped_version", "1." * 20 + "0"),
+        ("last_update_check", -5),
+        ("check_updates", "yes"),
+    ],
+)
+def test_update_state_is_validated(env, key, value):
+    core, settings, _ = env
+    settings.set(key, value)
+    assert core.CONFIG[key] != value
+
+
+def test_reset_keeps_the_updaters_state(env):
+    core, settings, _ = env
+    settings.set("skipped_version", "0.5.0")
+    settings.set("last_update_check", 1000)
+    settings.set("check_updates", False)
+    settings.reset()
+    assert (core.CONFIG.skipped_version, core.CONFIG.last_update_check, core.CONFIG.check_updates) == (
+        "0.5.0",
+        1000,
+        True,
+    )

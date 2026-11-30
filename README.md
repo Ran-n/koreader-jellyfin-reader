@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:25.758293
-+ Revised: 	2026/11/30 16:46:12.505588
++ Revised: 	2026/11/30 22:23:58.453110
 -->
 
 <div align="center">
@@ -29,14 +29,14 @@ progress goes back to Jellyfin.
 
 [Why](#why-koreader-jellyfin-reader) · [How it works](#a-reading-session) · [Install](#install) ·
 [Getting started](#getting-started) · [Settings](#settings) · [Privacy](#privacy-and-your-data) ·
-[Questions](#questions) · [Tests](#run-the-tests)
+[Questions](#questions) · [Check a download](#check-a-download) · [Tests](#run-the-tests)
 
 </div>
 
 > [!NOTE]
-> Early version. The server side has been tested against a real Jellyfin, and the plugin's logic
-> and flows have unit tests with stand-ins for KOReader; it has not been tried on a device yet.
-> See the [changelog](CHANGELOG.md).
+> Early version, in use on a Kindle with KOReader 2026.07. The plugin's logic and flows have unit
+> tests with stand-ins for KOReader, and browsing, streaming, downloading and following another
+> device's position were tried in the real KOReader. See the [changelog](CHANGELOG.md).
 
 ---
 
@@ -62,6 +62,8 @@ reading order.
   you got. Progress made offline is sent later. A downloaded item opens where another device left it
   (a second or two after it opens, unless you've turned a page by then).
 - **Books, comics and manga alike.** EPUB, PDF, MOBI, CBZ and the rest open in KOReader as usual.
+- **Updates itself.** Once a day it looks for a newer release, and installs it when you say so, after
+  checking that it is signed with the project's release key.
 
 ---
 
@@ -92,6 +94,9 @@ for comics, Calibre `series` and `series_index` for EPUB).
 2. Connect the e-reader to your computer and close KOReader.
 3. Copy the `jellyfinreader.koplugin` folder into `koreader/plugins/` on the e-reader.
 4. Start KOReader.
+
+From 0.4 on, the plugin finds its own updates (**Tools › Jellyfin reader › Updates**); copy a newer
+release by hand only if you turned that off.
 
 If you used an earlier version (0.2 or older, a user patch), remove `2-manga-next.lua` and the
 `manga-next` folder from `koreader/patches/`: this plugin replaces them, and takes over their settings.
@@ -129,19 +134,26 @@ KOReader's settings. **Reset to defaults** goes back to the values below (top of
 | Sync reading progress with Jellyfin | `report_progress` | on | Marks finished items read, keeps your place, and opens downloaded items where another device left them |
 | Download folder | `folder` | home folder | Where downloads go |
 | One folder per series | `series_folders` | off | On: each series gets its own subfolder |
+| Updates › Check for updates automatically | `check_updates` | on | Once a day, with Wi-Fi, asks GitHub and GitLab for a newer release |
 
-**Check for new ones now** checks straight away.
+**Check for new ones now** checks straight away. **Updates** shows the version and the last check, with
+**Check now**, **Stop skipping** a version you skipped, and **Update and restart**. **About** shows the
+version, author, license and the project's addresses.
 
 ---
 
 ## Privacy and your data
 
-- **Only your server.** The plugin contacts the Jellyfin address of your KOReader catalogue and
-  nothing else. No account, no telemetry.
+- **Your server, and the update check.** The plugin contacts the Jellyfin address of your KOReader
+  catalogue. Once a day it also asks GitHub and GitLab for the latest release, sending only the plugin's
+  name and version (turn it off in **Updates**). No account, no telemetry.
 - **Your login stays where it is.** It reads the address, user and password from KOReader's own
   `opds.lua`; it stores no copy.
 - **What it keeps:** `koreader/settings/jellyfinreader.lua` lists the files it downloaded and any
-  progress waiting to be sent.
+  progress waiting to be sent; the last update check and a skipped version sit with its settings.
+- **Updates are checked twice.** Before anything of a new release is downloaded, its signature must hold
+  for that version, file name and checksum under the release key built into the plugin; after the
+  download, the bytes must match both. Anything else is deleted and named.
 - **Plain HTTP is plain.** With an `http://` address the login, pages and files cross the network
   unencrypted, as they already do for KOReader's catalogue.
 
@@ -190,14 +202,30 @@ Yes for personal and non-commercial use. Commercial use shares revenue with the 
 
 ---
 
+## Check a download
+
+Every release file has a `.b3` (BLAKE3) and a `.minisig` beside it. Check one by hand with
+[minisign](https://jedisct1.github.io/minisign/):
+
+```
+minisign -Vm koreader-jellyfin-reader-<version>.zip -P RWTBqi5qy4YpF1Pa3jsYYJQ7b6WARgdaomiCIpKFLHJ3wRwNvWxLVB1t
+```
+
+That key signs every release. If it is ever lost, releases are signed with the backup key
+`RWS4/DsD6YMDRZwJ2vLoSlESPsvAl2jjDjTBe2gFelNWLJZFiVH6RSh4`, which the plugin trusts too.
+
+---
+
 ## Run the tests
 
 ```
-uv run --no-project --with pytest --with lupa pytest tests -q
+uv run pytest tests -q
 ```
 
 They load the plugin's Lua files in Lua through [lupa](https://github.com/scoder/lupa), with
-stand-ins for KOReader's modules. Lint the tests with `uv run --no-project --with ruff ruff check tests`.
+stand-ins for KOReader's modules; the updater's run in LuaJIT with a real libcrypto. Lint with
+`uv run ruff check tests tools`. CI also runs the plugin in the real KOReader against a fake Jellyfin
+(`tests/e2e/`). Releases: see [CONTRIBUTING](CONTRIBUTING.md#releases).
 
 ## Files
 
@@ -212,6 +240,9 @@ stand-ins for KOReader's modules. Lint the tests with `uv run --no-project --wit
 | `browser.lua`, `listview.lua`, `covermenu.lua`, `cover.lua` | Library browser; its list, levels and search box; its cover list; fetching and drawing a cover |
 | `streamer.lua`, `menu.lua` | Page streaming; settings menu |
 | `core.lua`, `settings.lua` | Defaults and pure helpers; saved settings |
+| `update/` | The updater: release check (`release.lua`), HTTPS (`fetch.lua`), BLAKE3, BLAKE2b, Ed25519 and minisign checks, verified download, install, its state (`updater.lua`) and its KOReader wiring (`koreader.lua`); `keys.lua` holds the release keys |
+| `tools/build-release.py`, `tools/koreader-jellyfin-reader-sign.py` | The release zip and its `.b3`; release keys and signatures |
+| `tests/e2e/` | The end-to-end test: a fake Jellyfin, the driver KOReader runs as a user patch, and the runner |
 
 ## License
 

@@ -4,7 +4,7 @@ Shared fixtures: the plugin's Lua modules in a Lua runtime (lupa), with stand-in
 
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/30 08:15:08.284269
-Revised: 2026/11/30 11:11:38.766995
+Revised: 2026/11/30 22:11:37.068390
 """
 
 import json
@@ -15,7 +15,7 @@ from lupa import LuaRuntime
 
 REPO = Path(__file__).resolve().parent.parent
 PLUGIN = REPO / "jellyfinreader.koplugin" / "jellyfinreader"
-pytest_plugins = ["reading_env", "browser_env"]
+pytest_plugins = ["reading_env", "browser_env", "update_env"]
 
 # A LuaSettings stand-in: readSetting / saveSetting / delSetting / flush on a plain table.
 FAKE_SETTINGS = """
@@ -90,3 +90,9 @@ def json_codec(lua, to_lua):
         "encode": lambda value: json.dumps(from_lua(value)),
         "decode": lambda text: to_lua(json.loads(text)),
     })
+
+
+@pytest.fixture(name="from_lua")
+def from_lua_fixture():
+    """Lua tables -> Python dicts and lists, recursively."""
+    return from_lua

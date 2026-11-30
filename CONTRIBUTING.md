@@ -1,8 +1,8 @@
-[//]: # ( ---------------------------------------------------------------------- )
-[//]: # (+ Authors: 	Ran# <ran.hash@proton.me> )
-[//]: # (+ Created: 	2026/11/29 20:56:26.167558 )
-[//]: # (+ Revised: 	2026/11/30 08:20:37.110828 )
-[//]: # ( ---------------------------------------------------------------------- )
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/11/29 20:56:26.167558
++ Revised: 	2026/11/30 22:23:58.427679
+-->
 
 Thank you for your interest in contributing.
 
@@ -16,6 +16,7 @@ Thank you for your interest in contributing.
 - [Submitting Changes](#submitting-changes)
 - [Code Style](#code-style)
 - [Commit Style](#commit-style)
+- [Releases](#releases)
 - [License](#license)
 
 ---
@@ -58,9 +59,14 @@ Open an issue that describes the problem, your proposed solution, and the altern
 5. Open a pull request against `main`.
 6. Describe why the change is needed and how you verified it (on which device and KOReader version, if you tried it).
 
-Run the tests from the repository root with `uv run --no-project --with pytest --with lupa pytest tests -q`
-and lint them with `uv run --no-project --with ruff ruff check tests`. KOReader's modules are replaced by
-the stand-ins in `tests/stubs.py`; add one there when a file needs a new module.
+Run the tests from the repository root with `uv run pytest tests -q` and lint with
+`uv run ruff check tests tools`. KOReader's modules are replaced by the stand-ins in `tests/stubs.py`; add
+one there when a file needs a new module. The updater tests run in LuaJIT and need a libcrypto: Git for
+Windows' copy is found by itself, Linux has one, otherwise set `JFR_LIBCRYPTO` to its path.
+
+The end-to-end test runs the plugin in the real KOReader (Linux build) against the fake Jellyfin in
+`tests/e2e/fake_server.py`: `uv run python tests/e2e/run.py --koreader <unpacked KOReader folder>`. CI runs it
+on every push with the KOReader version pinned in `.github/workflows/tests.yml`.
 
 Keep each pull request focused on one concern.
 Do not include credentials, server addresses, private configuration, or unrelated generated files.
@@ -78,6 +84,9 @@ Do not include credentials, server addresses, private configuration, or unrelate
 - A function has at most 40 code lines and at most 4 parameters; nesting is at most 3 blocks deep; files stay under 200 lines.
 - Every error reaches the reader as a short plain message or is logged with `logger.warn`; none is swallowed.
 - Code must run on LuaJIT (Lua 5.1): no `table.unpack`, `goto` or integer division.
+- The updater lives in `jellyfinreader/update/`. Every file is read once at start (`main.lua` and
+  `update/koreader.lua`), because an update replaces the files on disk while the old code keeps running
+  until KOReader restarts.
 
 ---
 
@@ -112,6 +121,32 @@ Example:
 
 fix: show a placeholder page instead of closing the viewer
 ```
+
+---
+
+## Releases
+
+A release is one zip, `koreader-jellyfin-reader-<version>.zip`, with `<zip>.b3` (one `b3sum` line) and
+`<zip>.minisig` (minisign's format) beside it, on GitHub, GitLab and Codeberg. The plugin's updater
+offers nothing that lacks either file.
+
+1. Promote the changelog's `[Unreleased]` section and set `version` in `jellyfinreader.koplugin/_meta.lua`.
+2. Commit, tag `v<version>`, push the commit and the tag to every remote.
+3. From the tag's checkout, `uv run --script tools/build-release.py` writes the zip and its `.b3` to `dist/`.
+4. Sign without the key touching the disk, then check:
+
+   ```
+   gpg --batch -q -d ~/.release-keys/koreader-jellyfin-reader-release-signing.key.gpg \
+     | uv run --script tools/koreader-jellyfin-reader-sign.py sign - dist/*.zip
+   uv run --script tools/koreader-jellyfin-reader-sign.py verify dist/*.zip
+   ```
+
+   With the key in KeePassXC instead: `keepassxc-cli show -s -a Password <db> "<entry>"` piped the same way.
+5. Create the release on every forge with the three files and that version's changelog section as notes.
+
+The signing key never goes to CI or a forge. The second key in `jellyfinreader/update/keys.lua` is a
+backup kept apart: if the signing key is lost or stolen, sign the next release with the backup and ship
+in it a new key list (the backup first, then a new backup).
 
 ---
 
