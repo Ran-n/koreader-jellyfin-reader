@@ -1,7 +1,7 @@
 --[[
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/30 08:14:55.053213
-+ Revised: 	2026/11/30 16:13:12.457239
++ Revised: 	2026/12/04 10:06:35.208342
 ]]
 
 --[[--
@@ -18,7 +18,8 @@ Jobs: { kind = "progress", id, percent, finished }
       { kind = "file", item, path }, { kind = "position", id }
 Results: { kind = "progress", id, sent = { percent, finished } }, { kind = "item", entry = {...} },
          { kind = "file", id, path }, { kind = "position", id, percent, played },
-         { kind = "error", what = <name>, message = <text> }
+         { kind = "error", what = <name>, message = <text> },
+         { kind = "gone", what = <name>, id } (Jellyfin no longer has item id: logged, not shown)
 --]]--
 
 return function(M)
@@ -47,30 +48,36 @@ return function(M)
         return { kind = "file", id = job.item.Id, path = job.path }
     end
 
+    -- A 404 means the item is gone from Jellyfin (deleted, or re-imported under a new id). Asking
+    -- again can never succeed and the reader can't fix it, so it's a "gone" result: logged, not shown.
+    local GONE = "server answered 404"
+
+    local function failure(what, id, err)
+        if err == GONE then return { kind = "gone", what = what, id = id } end
+        return { kind = "error", what = what, message = err }
+    end
+
     -- Where Jellyfin says the reader is in an item (another device may have moved it).
     local function position(client, job)
         local item, err = client.item(job.id)
-        if not item then return { kind = "error", what = "position", message = err or "item not found" } end
+        if not item then return failure("position", job.id, err or "item not found") end
         return { kind = "position", id = job.id, percent = item.Percent, played = item.Played == true }
     end
 
+    -- Progress for a gone item is dropped from the queue too: it could never be sent.
     local function runProgress(client, job, out)
         local ok, err = client.progress(job.id, job.percent, job.finished)
-        if ok == nil then
-            table.insert(out, { kind = "error", what = "progress", message = err })
-        else
-            local sent = { percent = job.percent, finished = job.finished }
-            table.insert(out, { kind = "progress", id = job.id, sent = sent })
-        end
+        if ok == nil and err ~= GONE then return table.insert(out, failure("progress", job.id, err)) end
+        local sent = { percent = job.percent, finished = job.finished }
+        table.insert(out, { kind = "progress", id = job.id, sent = sent })
+        if ok == nil then table.insert(out, failure("progress", job.id, err)) end
     end
 
     local function runAhead(client, job, env, out)
         local current = job.from
         for _ = 1, job.count do
             local next_item, err = client.next(current)
-            if next_item == nil then
-                return table.insert(out, { kind = "error", what = "next item", message = err })
-            end
+            if next_item == nil then return table.insert(out, failure("next item", current, err)) end
             if not next_item then return end -- caught up: nothing after current yet
             local known = job.known and job.known[next_item.Id]
             if not (known and env.exists(known)) then

@@ -4,7 +4,7 @@ Tests for jobs.lua: progress, single downloads and fetching ahead, with a fake c
 
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/30 08:15:09.209917
-Revised: 2026/11/30 16:13:12.658402
+Revised: 2026/12/04 10:06:35.255108
 """
 
 import pytest
@@ -26,6 +26,8 @@ class FakeClient:
     def next(self, item_id):
         if self.fail_next:
             return None, "server answered 500"
+        if item_id == "gone":
+            return None, "server answered 404"
         nxt = {"a1": "a2", "a2": "a3"}.get(item_id)
         return self.lua.table_from(self.items[nxt]) if nxt else False
 
@@ -42,6 +44,10 @@ class FakeClient:
 
     def progress(self, item_id, percent, finished):
         self.progresses.append((item_id, percent, finished))
+        if item_id == "gone":
+            return None, "server answered 404"
+        if item_id == "down":
+            return None, "server answered 500"
         return self.lua.table_from({})
 
 
@@ -132,6 +138,23 @@ def test_file_job_reports_a_failed_download(lua, run):
     assert [(r["kind"], r["what"], r["message"]) for r in results] == [("error", "Dune", "server answered 500")]
 
 
+def test_next_from_a_gone_item_is_gone_not_an_error(lua, run):
+    results = run(FakeClient(lua), {"kind": "ahead", "from": "gone", "count": 2})
+    assert results == [{"kind": "gone", "what": "next item", "id": "gone"}]
+
+
+def test_progress_for_a_gone_item_is_dropped_without_an_error(lua, run):
+    results = run(FakeClient(lua), {"kind": "progress", "id": "gone", "percent": 67, "finished": False})
+    assert [r["kind"] for r in results] == ["progress", "gone"]
+    assert results[0]["id"] == "gone" and results[0]["sent"].percent == 67
+    assert results[1] == {"kind": "gone", "what": "progress", "id": "gone"}
+
+
+def test_progress_kept_queued_on_other_errors(lua, run):
+    results = run(FakeClient(lua), {"kind": "progress", "id": "down", "percent": 10, "finished": False})
+    assert [(r["kind"], r["message"]) for r in results] == [("error", "server answered 500")]
+
+
 def test_item_and_progress_jobs(lua, run):
     client = FakeClient(lua)
     item = lua.table_from(client.items["a3"])
@@ -148,8 +171,4 @@ def test_item_and_progress_jobs(lua, run):
 def test_position_job_reports_jellyfins_position(lua, run):
     results = run(FakeClient(lua), {"kind": "position", "id": "a2"}, {"kind": "position", "id": "zz"})
     assert results[0] == {"kind": "position", "id": "a2", "percent": 40.5, "played": False}
-    assert (results[1]["kind"], results[1]["what"], results[1]["message"]) == (
-        "error",
-        "position",
-        "server answered 404",
-    )
+    assert results[1] == {"kind": "gone", "what": "position", "id": "zz"}

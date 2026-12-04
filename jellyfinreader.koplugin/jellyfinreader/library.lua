@@ -1,7 +1,7 @@
 --[[
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/30 08:14:55.749101
-+ Revised: 	2026/11/30 13:32:37.362715
++ Revised: 	2026/12/04 10:06:35.231914
 ]]
 
 --[[--
@@ -61,6 +61,8 @@ return function(M, Store, Retention)
                 Store.put(result.entry)
             elseif result.kind == "progress" then
                 Store.clearProgress(result.id, result.sent)
+            elseif result.kind == "gone" then
+                logger.warn("jellyfinreader:", result.what, "skipped, Jellyfin no longer has item", result.id)
             elseif result.kind == "error" then
                 table.insert(errors, string.format("%s: %s", result.what or "?", result.message or "failed"))
             end

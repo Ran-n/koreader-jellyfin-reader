@@ -4,7 +4,7 @@ Tests for library.lua: taking in results, deleting read items, queued progress a
 
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/30 08:15:09.352331
-Revised: 2026/11/30 13:32:37.530725
+Revised: 2026/12/04 10:06:35.277580
 """
 
 import pytest
@@ -77,6 +77,19 @@ def test_absorb(lua, env, to_lua):
     assert errors == ["S - Chapter 3: server answered 500"]
     assert store.get("n").prev == "m"
     assert store.pendingProgress()["p"] is None
+
+
+def test_absorb_logs_a_gone_item_without_an_error(lua, env, to_lua):
+    g, _, store, library = env
+    store.queueProgress("gone", 67, False)
+    sent = {"percent": 67, "finished": False}
+    results = to_lua([
+        {"kind": "progress", "id": "gone", "sent": sent},
+        {"kind": "gone", "what": "progress", "id": "gone"},
+    ])
+    assert len(library.absorb(results)) == 0
+    assert store.pendingProgress()["gone"] is None
+    assert "no longer has item" in g.seen.warned
 
 
 def test_local_entry_needs_the_file(lua, env):

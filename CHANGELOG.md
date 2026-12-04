@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:26.779511
-+ Revised: 	2026/11/30 22:24:21.972891
++ Revised: 	2026/12/04 10:06:35.185806
 -->
 
 # Changelog
@@ -10,6 +10,12 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+### Fixed
+
+- An item Jellyfin no longer has (deleted, or re-imported under a new id) no longer shows "server answered 404"
+  on every open and check: its waiting reading progress is dropped, and its position and next-item lookups are
+  skipped, noted only in KOReader's log (`crash.log`)
 
 ## [0.4.0] - 2026-11-30
 
