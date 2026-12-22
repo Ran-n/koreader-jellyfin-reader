@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:26.167558
-+ Revised: 	2026/12/22 12:42:33.417388
++ Revised: 	2026/12/22 12:50:59.529810
 -->
 
 Thank you for your interest in contributing.
@@ -73,8 +73,12 @@ On Windows, run it in WSL (Ubuntu 24.04) with `xvfb` and `libsdl2-2.0-0` install
 the WSL file system, and `UV_PROJECT_ENVIRONMENT` set to a folder inside WSL, so the Windows `.venv` stays untouched:
 
 ```text
-wsl -d Ubuntu-24.04 -- bash -c 'cd <WSL path of this repository> && KOREADER_DIR=<WSL path of KOReader>/lib/koreader UV_PROJECT_ENVIRONMENT=<WSL path of a venv folder> bash tools/ci.sh e2e'
+wsl -d Ubuntu-24.04
+export PATH="$HOME/.local/bin:$PATH" KOREADER_DIR=<WSL path of KOReader>/lib/koreader UV_PROJECT_ENVIRONMENT=<WSL path of a venv folder>
+cd <WSL path of this repository> && bash tools/ci.sh e2e
 ```
+
+The `PATH` part puts `uv` (in `~/.local/bin`) on the path of WSL's shell, which does not have it by default.
 
 Keep each pull request focused on one concern.
 Do not include credentials, server addresses, private configuration, or unrelated generated files.
