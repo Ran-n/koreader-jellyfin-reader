@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:26.779511
-+ Revised: 	2026/12/22 12:42:33.493901
++ Revised: 	2026/12/22 16:00:39.639637
 -->
 
 # Changelog
@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- GitLab runs its pipeline only for main, tags, merge requests and by hand, not for every push, to save its scarce free CI minutes; GitHub still checks every push (2026-12-22)
 - Changed the GitHub and GitLab workflows to call `tools/ci.sh` instead of inline commands, so local and CI checks cannot drift
 
 ## [0.4.1] - 2026-12-04

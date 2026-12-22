@@ -1,10 +1,19 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/11/30 22:11:31.372833
-#+ Revised: 	2026/12/22 12:39:43.354708
+#+ Revised: 	2026/12/22 16:00:39.608793
 # ------------------------------------------------------------------------------
 
-# Tests and lint on every push and merge request. Releases are built and signed by hand (CONTRIBUTING.md).
+# GitLab's free CI minutes are scarce (December 2026 ran out), so GitLab runs a pipeline only for main, tags,
+# merge requests and a pipeline started by hand (Build › Pipelines › Run pipeline); GitHub checks every push.
+workflow:
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+# Tests and lint. Releases are built and signed by hand (CONTRIBUTING.md).
 tests:
   image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
   variables:
