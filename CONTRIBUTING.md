@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:26.167558
-+ Revised: 	2026/11/30 22:23:58.427679
++ Revised: 	2026/12/22 12:42:33.417388
 -->
 
 Thank you for your interest in contributing.
@@ -59,14 +59,22 @@ Open an issue that describes the problem, your proposed solution, and the altern
 5. Open a pull request against `main`.
 6. Describe why the change is needed and how you verified it (on which device and KOReader version, if you tried it).
 
-Run the tests from the repository root with `uv run pytest tests -q` and lint with
-`uv run ruff check tests tools`. KOReader's modules are replaced by the stand-ins in `tests/stubs.py`; add
+Before you push, run `bash tools/ci.sh` from the repository root. It runs the tests and the lint, the same checks
+CI runs (both workflows call this script), so a clean run here means CI's checks pass. KOReader's modules are replaced by the stand-ins in `tests/stubs.py`; add
 one there when a file needs a new module. The updater tests run in LuaJIT and need a libcrypto: Git for
 Windows' copy is found by itself, Linux has one, otherwise set `JFR_LIBCRYPTO` to its path.
 
 The end-to-end test runs the plugin in the real KOReader (Linux build) against the fake Jellyfin in
-`tests/e2e/fake_server.py`: `uv run python tests/e2e/run.py --koreader <unpacked KOReader folder>`. CI runs it
-on every push with the KOReader version pinned in `.github/workflows/tests.yml`.
+`tests/e2e/fake_server.py`. On Linux, run `KOREADER_DIR=<unpacked KOReader folder> bash tools/ci.sh e2e`, where the
+folder is the one holding `reader.lua`. CI runs it on every push with the KOReader version and its SHA-256 pinned in
+`.github/workflows/tests.yml`.
+
+On Windows, run it in WSL (Ubuntu 24.04) with `xvfb` and `libsdl2-2.0-0` installed there, KOReader unpacked inside
+the WSL file system, and `UV_PROJECT_ENVIRONMENT` set to a folder inside WSL, so the Windows `.venv` stays untouched:
+
+```text
+wsl -d Ubuntu-24.04 -- bash -c 'cd <WSL path of this repository> && KOREADER_DIR=<WSL path of KOReader>/lib/koreader UV_PROJECT_ENVIRONMENT=<WSL path of a venv folder> bash tools/ci.sh e2e'
+```
 
 Keep each pull request focused on one concern.
 Do not include credentials, server addresses, private configuration, or unrelated generated files.
