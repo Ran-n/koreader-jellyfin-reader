@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:26.779511
-+ Revised: 	2026/12/22 16:00:39.639637
++ Revised: 	2026/12/24 00:58:50.546780
 -->
 
 # Changelog
@@ -17,8 +17,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- GitLab runs its pipeline only for main, tags, merge requests and by hand, not for every push, to save its scarce free CI minutes; GitHub still checks every push (2026-12-22)
-- Changed the GitHub and GitLab workflows to call `tools/ci.sh` instead of inline commands, so local and CI checks cannot drift
+- Changed the checks to run on the PC before each push; GitHub runs them only for pull requests and by hand, and the end-to-end test, which needs Linux, also for version tags
+- Changed the GitHub workflow to call `tools/ci.sh` instead of inline commands, so local and CI checks cannot drift
+
+### Removed
+
+- Removed the GitLab pipeline, which repeated the tests and the lint
 
 ## [0.4.1] - 2026-12-04
 

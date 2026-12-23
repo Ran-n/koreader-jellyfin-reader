@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:26.167558
-+ Revised: 	2026/12/22 12:50:59.529810
++ Revised: 	2026/12/24 00:58:50.603487
 -->
 
 Thank you for your interest in contributing.
@@ -59,14 +59,15 @@ Open an issue that describes the problem, your proposed solution, and the altern
 5. Open a pull request against `main`.
 6. Describe why the change is needed and how you verified it (on which device and KOReader version, if you tried it).
 
-Before you push, run `bash tools/ci.sh` from the repository root. It runs the tests and the lint, the same checks
-CI runs (both workflows call this script), so a clean run here means CI's checks pass. KOReader's modules are replaced by the stand-ins in `tests/stubs.py`; add
+Before you push, run `bash tools/ci.sh` from the repository root. It runs the tests and the lint. GitHub runs
+the same script for pull requests, not on every push. KOReader's modules are replaced by the stand-ins in `tests/stubs.py`; add
 one there when a file needs a new module. The updater tests run in LuaJIT and need a libcrypto: Git for
 Windows' copy is found by itself, Linux has one, otherwise set `JFR_LIBCRYPTO` to its path.
 
 The end-to-end test runs the plugin in the real KOReader (Linux build) against the fake Jellyfin in
 `tests/e2e/fake_server.py`. On Linux, run `KOREADER_DIR=<unpacked KOReader folder> bash tools/ci.sh e2e`, where the
-folder is the one holding `reader.lua`. CI runs it on every push with the KOReader version and its SHA-256 pinned in
+folder is the one holding `reader.lua`. GitHub runs it for version tags and pull requests (by hand:
+`gh workflow run tests.yml --ref <branch>`) with the KOReader version and its SHA-256 pinned in
 `.github/workflows/tests.yml`.
 
 On Windows, run it in WSL (Ubuntu 24.04) with `xvfb` and `libsdl2-2.0-0` installed there, KOReader unpacked inside

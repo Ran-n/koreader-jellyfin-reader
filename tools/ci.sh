@@ -2,11 +2,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/22 12:38:05.388684
-#+ Revised: 	2026/12/22 12:39:43.252837
+#+ Revised: 	2026/12/23 23:16:55.258665
 # ------------------------------------------------------------------------------
 
 # The checks CI runs, and the same ones to run here before a push: `bash tools/ci.sh`. The workflows
-# (.github/workflows/tests.yml, .gitlab-ci.yml) call one job each; the setup only CI needs (uv, the apt
+# (.github/workflows/tests.yml) call one job each; the setup only CI needs (uv, the apt
 # packages, the KOReader download) stays in them.
 #
 #   tests  pytest, then the format and lint check of the tests and the two release tools. Any OS.
