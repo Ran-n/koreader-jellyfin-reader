@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:26.167558
-+ Revised: 	2026/12/24 00:58:50.603487
++ Revised: 	2026/12/24 01:12:43.823797
 -->
 
 Thank you for your interest in contributing.
@@ -140,7 +140,7 @@ fix: show a placeholder page instead of closing the viewer
 ## Releases
 
 A release is one zip, `koreader-jellyfin-reader-<version>.zip`, with `<zip>.b3` (one `b3sum` line) and
-`<zip>.minisig` (minisign's format) beside it, on GitHub, GitLab and Codeberg. The plugin's updater
+`<zip>.minisig` (minisign's format) beside it, on GitHub and GitLab. The plugin's updater
 offers nothing that lacks either file.
 
 1. Promote the changelog's `[Unreleased]` section and set `version` in `jellyfinreader.koplugin/_meta.lua`.

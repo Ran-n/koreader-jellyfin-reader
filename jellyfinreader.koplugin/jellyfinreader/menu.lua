@@ -1,7 +1,7 @@
 --[[
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/30 08:14:56.084737
-+ Revised: 	2026/11/30 22:11:34.253224
++ Revised: 	2026/12/24 01:12:43.920328
 ]]
 
 --[[--
@@ -132,7 +132,6 @@ return function(M, Settings)
             info("License: PayBack License (PBL) v2.0"),
             info("github.com/Ran-n/koreader-jellyfin-reader"),
             info("gitlab.com/Ran-n/koreader-jellyfin-reader"),
-            info("codeberg.org/ran-n/koreader-jellyfin-reader"),
         }
     end
 

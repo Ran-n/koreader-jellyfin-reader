@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/11/29 20:56:25.758293
-+ Revised: 	2026/11/30 22:23:58.453110
++ Revised: 	2026/12/24 01:12:43.866614
 -->
 
 <div align="center">
@@ -19,7 +19,6 @@ progress goes back to Jellyfin.
 
 [![GitHub-releases](https://img.shields.io/badge/GitHub-releases-181717?style=flat-square&logo=github)](https://github.com/Ran-n/koreader-jellyfin-reader/releases)
 [![GitLab-releases](https://img.shields.io/badge/GitLab-releases-FC6D26?style=flat-square&logo=gitlab)](https://gitlab.com/Ran-n/koreader-jellyfin-reader/-/releases)
-[![Codeberg-releases](https://img.shields.io/badge/Codeberg-releases-2185D0?style=flat-square&logo=codeberg)](https://codeberg.org/ran-n/koreader-jellyfin-reader/releases)
 
 [![Version](https://img.shields.io/github/v/release/Ran-n/koreader-jellyfin-reader?style=flat-square)](https://github.com/Ran-n/koreader-jellyfin-reader/releases/latest)
 [![Runs on KOReader](https://img.shields.io/badge/runs%20on-KOReader-555?style=flat-square)](https://koreader.rocks)

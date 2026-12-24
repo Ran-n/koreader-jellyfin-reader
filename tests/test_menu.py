@@ -4,7 +4,7 @@ Tests for menu.lua with stand-ins for KOReader's widgets: every item and its cal
 
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/11/30 08:15:09.512706
-Revised: 2026/11/30 22:11:37.727593
+Revised: 2026/12/24 01:12:43.960574
 """
 
 import pytest
@@ -176,5 +176,4 @@ def test_about_section(env):
         "License: PayBack License (PBL) v2.0",
         "github.com/Ran-n/koreader-jellyfin-reader",
         "gitlab.com/Ran-n/koreader-jellyfin-reader",
-        "codeberg.org/ran-n/koreader-jellyfin-reader",
     ]
